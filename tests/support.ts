@@ -11,3 +11,25 @@ import type { Ctx } from '../src/services/context';
 export const NOW = Date.UTC(2026, 11, 15, 12);
 export const DAY = 86_400_000;
 export const PROJECT = 'PAY';
+
+/** Runs the production SQL unchanged. The app only uses statements MySQL and SQLite both accept. */
+export function createEmptyDb(): Db {
+  const database = new DatabaseSync(':memory:');
+  return {
+    async query<Row>(sql: string, params: SqlValue[] = []): Promise<Row[]> {
+      const statement = database.prepare(sql);
+      if (/^\s*SELECT/i.test(sql)) return statement.all(...params).map((row) => ({ ...row })) as Row[];
+      statement.run(...params);
+      return [];
+    }
+  };
+}
+
+export async function createDb(): Promise<Db> {
+  const db = createEmptyDb();
+  for (const [, ddl] of MIGRATIONS) await db.query(ddl);
+  return db;
+}
+
+export const person = (name: string): RawUser => ({ accountId: `acc-${name}`, accountType: 'atlassian' });
+export const APP: RawUser = { accountId: 'acc-app', accountType: 'app' };
