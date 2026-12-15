@@ -316,4 +316,22 @@ describe('evaluation', () => {
     order.forEach((verdict, i) => expect(worstVerdict(order.slice(0, i + 1))).toBe(verdict));
     expect(worstVerdict([])).toBe('UNVERIFIED');
   });
+
+  it('collects each reason once', () => {
+    const evidence = makeEvidence({ approval: null });
+    const evaluation = evaluateControl({
+      control: makeControl({ checks: ['I1', 'I4'] }),
+      evidence,
+      facts: makeFacts(),
+      policy: makePolicy(),
+      graph: analyzeApprovals([], { maxApproverShare: 1, minChangesForShare: 1 }),
+      now: NOW
+    });
+    expect(reasonsOf(evaluation)).toEqual(['approval_pending']);
+  });
+
+  it('ships eight controls with unique codes and allowed clauses', () => {
+    expect(new Set(CONTROLS.map((control) => control.code)).size).toBe(8);
+    expect(new Set(CONTROLS.map((control) => control.clause))).toEqual(new Set(['CC8.1', 'A.5.3', 'A.8.32']));
+  });
 });
