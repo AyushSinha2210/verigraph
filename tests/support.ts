@@ -214,3 +214,21 @@ export function makeControl(overrides: Partial<Control> = {}): Control {
     ...overrides
   };
 }
+
+export function makeEvidence(overrides: Partial<Evidence> = {}): Evidence {
+  return {
+    issueId: '1',
+    issueKey: 'PAY-1',
+    issueType: 'Task',
+    updatedAt: NOW,
+    isDone: false,
+    implementerPs: 'p_ana',
+    implementerAtApprovalPs: 'p_ana',
+    priorAssigneePs: [],
+    approval: { approverPs: 'p_ben', at: NOW, source: 'changelog' },
+    approvalProblem: null,
+    gates: { description: true, attachment: true, linked_issue: false, fix_version: false },
+    isFixture: false,
+    ...overrides
+  };
+}
