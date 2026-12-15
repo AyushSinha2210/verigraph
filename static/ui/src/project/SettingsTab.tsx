@@ -178,3 +178,21 @@ function DemoData({ state, refresh }: TabProps) {
     </Section>
   );
 }
+
+export function SettingsTab(props: TabProps) {
+  const { data, error } = useLoad(() => call('overview'), [props.version]);
+  if (!props.state.isAdmin) return <Notice>Only project admins can change these settings.</Notice>;
+  return (
+    <>
+      <Rules {...props} />
+      <Section title="Controls" hint="Choose which controls apply and link the policy each one follows.">
+        {error && <Notice tone="error">{error}</Notice>}
+        {!data && !error && <Loading label="Loading controls" />}
+        {data?.controls.map((row) => (
+          <ControlCard key={row.control.code} row={row} refresh={props.refresh} />
+        ))}
+      </Section>
+      <DemoData {...props} />
+    </>
+  );
+}
