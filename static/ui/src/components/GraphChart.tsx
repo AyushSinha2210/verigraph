@@ -58,3 +58,26 @@ function Marker({ tone }: { tone: string }) {
     </marker>
   );
 }
+
+function Legend({ edges }: { edges: readonly GraphEdge[] }) {
+  return (
+    <ul class="legend">
+      {TONES.filter(({ tone }) => edges.some((edge) => toneOf(edge) === tone)).map(({ tone, label }) => (
+        <li>
+          <svg width="26" height="8" aria-hidden="true">
+            <path d="M1 4H25" class={`edge edge-${tone}`} stroke-width="2" />
+          </svg>
+          {label}
+        </li>
+      ))}
+      {edges.some((edge) => edge.sameTeam) && (
+        <li>
+          <svg width="26" height="8" aria-hidden="true">
+            <path d="M1 4H25" class="edge edge-plain edge-team" stroke-width="2" />
+          </svg>
+          Same team
+        </li>
+      )}
+    </ul>
+  );
+}
