@@ -39,3 +39,17 @@ Press **Connect Teamwork Graph** on the Overview tab and accept the consent scre
 For the policy controls, open **Settings**, then **Controls**. Paste the Confluence page link for A.8.32-CUSTODY and enter the last review date for CC8.1-POLICY.
 
 ## Use the gate from an AI coding tool
+
+1. As a site admin, open Atlassian Administration and select **Apps > Sites > your site > Connected apps > VeriGraph**.
+2. Turn on the tools you want to expose.
+3. Add the server to your client. The app UUID is the last part of `app.id` in `manifest.yml`:
+
+```sh
+claude mcp add --transport http verigraph https://mcp.atlassian.com/forge/<app-uuid>
+```
+
+Then ask: "Run gate-check for PAY-12."
+
+## Check these on your site
+
+The automated tests use a simulated Jira. Confirm these points once on a real site, because they depend on how Atlassian behaves:
