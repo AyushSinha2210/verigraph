@@ -39,3 +39,14 @@ export function detectApprovedStatuses(statuses: readonly ProjectStatus[]): stri
   const chosen = named.length > 0 ? named : statuses.filter((status) => status.category === 'done');
   return chosen.map((status) => status.name);
 }
+
+/** Picks an ordinary issue type for the issues VeriGraph creates, preferring Task. */
+export async function defaultIssueType(jira: Jira, projectKey: string): Promise<string> {
+  const meta = await jira.request<{
+    issueTypes: { id: string; name: string; subtask: boolean; hierarchyLevel?: number }[];
+  }>('GET', `/rest/api/3/issue/createmeta/${encodeURIComponent(projectKey)}/issuetypes?maxResults=200`);
+  const usable = meta.issueTypes.filter((type) => !type.subtask && (type.hierarchyLevel ?? 0) === 0);
+  const type = usable.find((candidate) => candidate.name === 'Task') ?? usable[0];
+  if (!type) throw new Error('This project has no issue type VeriGraph can create');
+  return type.id;
+}
