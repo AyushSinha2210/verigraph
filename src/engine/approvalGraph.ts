@@ -68,3 +68,18 @@ function findTriangles(adjacency: Adjacency): RingFinding[] {
   }
   return findings;
 }
+
+function findConcentration(adjacency: Adjacency, options: GraphOptions): RingFinding[] {
+  const findings: RingFinding[] = [];
+  for (const [implementer, targets] of adjacency) {
+    const total = [...targets.values()].reduce((sum, count) => sum + count, 0);
+    if (total < options.minChangesForShare) continue;
+    for (const [approver, count] of targets) {
+      const share = count / total;
+      if (share > options.maxApproverShare) {
+        findings.push({ reason: 'approver_concentration', actors: [implementer, approver], share });
+      }
+    }
+  }
+  return findings;
+}
