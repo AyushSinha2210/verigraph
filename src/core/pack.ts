@@ -69,3 +69,22 @@ function checkRoots(pack: AuditPack): PackCheck {
     detail: broken ? `Snapshot ${broken.seq} has a different Merkle root.` : 'Every Merkle root recomputed.'
   };
 }
+
+function checkLeaves(pack: AuditPack): PackCheck {
+  const entries = Object.entries(pack.leaves);
+  const altered = entries.find(([hash, leaf]) => hashLeaf(canonicalize(leaf)) !== hash);
+  if (altered) {
+    const leaf = altered[1] as { issueKey?: string; controlCode?: string };
+    return {
+      id: 'leaves',
+      ok: false,
+      detail: `The result for ${leaf.issueKey ?? 'an issue'} (${leaf.controlCode ?? 'unknown control'}) was altered.`
+    };
+  }
+  const missing = pack.leafRanges.some(([hash]) => !(hash in pack.leaves));
+  return {
+    id: 'leaves',
+    ok: !missing,
+    detail: missing ? 'Some results named in a snapshot are missing.' : `${countOf(entries.length, 'result')} compared with the stored hashes.`
+  };
+}
