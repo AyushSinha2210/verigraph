@@ -64,3 +64,7 @@ export interface Api {
   proof: [void, IssueProof];
   remediate: [{ findings: string[] }, { issueKey: string }];
 }
+
+export type ApiName = keyof Api;
+
+export type ApiResult<Name extends ApiName> = { ok: true; data: Api[Name][1] } | { ok: false; error: string };
