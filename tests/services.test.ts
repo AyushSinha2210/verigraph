@@ -237,3 +237,15 @@ describe('demo data', () => {
     expect(seeded.filter((entry) => entry.kind === 'live')).toHaveLength(1);
   });
 });
+
+describe('approval graph view', () => {
+  it('names people, flags ring edges and lists self-approvals apart', async () => {
+    await seedDemo(ctx, PROJECT, 'acc-me');
+    const graph = await loadApprovalGraph(ctx, PROJECT, ctx.settings, true);
+    expect(Object.values(graph.names)).toContain('Jonas Lindqvist');
+    expect(graph.edges.filter((edge) => edge.flag === 'reciprocal_approvals')).toHaveLength(2);
+    expect(graph.edges.filter((edge) => edge.flag === 'approver_concentration')).toHaveLength(1);
+    expect(graph.selfApprovals).toHaveLength(1);
+    expect(graph.edges.filter((edge) => edge.sameTeam)).toHaveLength(1);
+  });
+});
