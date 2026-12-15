@@ -126,3 +126,23 @@ function evidenceGates({ control, evidence }: CheckInput): Outcome {
 }
 
 const DAY = 86_400_000;
+
+function policyAge({ control, policy, now }: CheckInput): Outcome {
+  if (control.maxPolicyAgeDays === null) return pass;
+  if (policy.reviewedAt === null) return outcome('UNVERIFIED', 'policy_review_date_missing');
+  // Reporting the review date, not the age, keeps the result stable from one day to the next.
+  const stale = now - policy.reviewedAt > control.maxPolicyAgeDays * DAY;
+  return stale
+    ? outcome('DRIFT', 'policy_stale', { reviewedAt: policy.reviewedAt, maxAgeDays: control.maxPolicyAgeDays })
+    : pass;
+}
+
+export const CHECKS: Record<CheckId, (input: CheckInput) => Outcome> = {
+  I1: distinctHumanActor,
+  I2: notSelfReviewed,
+  I3: teamIndependence,
+  I4: noApprovalRing,
+  I5: policyCustody,
+  GATES: evidenceGates,
+  POLICY_AGE: policyAge
+};
