@@ -15,3 +15,10 @@ The build follows the *Architecture & Build Plan v2*. This page lists where it d
 | `schema_version` table | Forge's own migration table plus a marker in `app_meta` | The Forge migration runner already records each migration |
 | Snapshots keep a list of leaves | Each leaf keeps its range of snapshots | With 5,000 changes, full lists would add 40,000 rows a day |
 | `app.rovo` is set now | It is ready but commented out | Forge CLI 16.1.0 rejects it. It becomes mandatory on 5 January 2027 |
+
+## Added beyond the plan
+
+- An approver who was assigned to the ticket earlier is UNVERIFIED. Handing a ticket over just before approving it would otherwise hide a self-approval.
+- Moving a change back to an earlier status withdraws its approval.
+- A tombstone stops an erased person from being mapped again when old changes are rescanned.
+- `npm run preview` runs the app without an Atlassian site.
