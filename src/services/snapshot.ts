@@ -62,3 +62,24 @@ export async function anchorProject(
   if (!snapshot.anchorRef) await setAnchorRef(ctx.db, projectKey, snapshot.seq, entry.historyId);
   return { snapshot: { ...snapshot, anchorRef: snapshot.anchorRef ?? entry.historyId }, entry };
 }
+
+/** Everything except the result records, which are large and can be fetched in pages. */
+export async function buildPackIndex(ctx: Ctx, projectKey: string): Promise<AuditPack> {
+  const [snapshots, leafRanges, samples, ledger] = await Promise.all([
+    listSnapshots(ctx.db, projectKey),
+    loadLeafRanges(ctx.db, projectKey),
+    listSamples(ctx.db, projectKey),
+    getLedger(ctx.db, projectKey)
+  ]);
+  return {
+    format: 'verigraph-pack/1',
+    projectKey,
+    generatedAt: ctx.now(),
+    ledgerIssueKey: ledger?.issueKey ?? null,
+    snapshots: snapshots.map(({ leafCount: _leafCount, ...snapshot }) => snapshot),
+    leafRanges,
+    leaves: {},
+    anchors: ledger ? await readAnchors(ctx.jira, ledger) : [],
+    samples: samples.map(({ createdAt: _createdAt, ...sample }) => sample)
+  };
+}
