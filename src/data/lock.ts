@@ -25,3 +25,19 @@ async function acquire(db: Db, key: string, now: number): Promise<void> {
     throw error;
   }
 }
+
+/** Keeps the snapshot chain single-file. A fork would look exactly like tampering. */
+export async function withProjectLock<T>(
+  db: Db,
+  projectKey: string,
+  now: number,
+  action: () => Promise<T>
+): Promise<T> {
+  const key = `lock:${projectKey}`;
+  await acquire(db, key, now);
+  try {
+    return await action();
+  } finally {
+    await deleteMeta(db, key);
+  }
+}
