@@ -267,3 +267,17 @@ define('issue', 'issue', async (original) => {
   const settings = (await isReady()) ? await getSettings(caller.ctx.db, caller.projectKey) : null;
   return settings ? viewIssue(caller.ctx, caller.projectKey, issueKey, settings) : { notSetUp: true };
 });
+
+define('enrichIssue', 'issue', async (original) => {
+  const { issueKey, caller } = issueOf(original);
+  await graphAsUser.connect();
+  const { ctx, projectKey, cloudId, accountId } = caller;
+  const { result, enrich } = await enrichIssues(
+    ctx,
+    graphAsUser,
+    { projectKey, issueKeys: [issueKey], cloudId, accountId },
+    await requireSettings(caller)
+  );
+  if (!result.issues[0]) throw new UserError('VeriGraph cannot read this issue.');
+  return { issue: await toIssueView(ctx, projectKey, result.issues[0]), ...enrich };
+});
