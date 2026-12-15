@@ -31,3 +31,16 @@ async function allowed(
     'projects' in target ? [target.projects, granted?.projects] : [target.issues, granted?.issues];
   return wanted.every((id) => got?.map(Number).includes(id));
 }
+
+export function canBrowseProject(jira: Jira, accountId: string | undefined, projectId: string): Promise<boolean> {
+  return allowed(jira, accountId, 'BROWSE_PROJECTS', { projects: [Number(projectId)] });
+}
+
+export function canAdminister(jira: Jira, accountId: string | undefined, projectId: string): Promise<boolean> {
+  return allowed(jira, accountId, 'ADMINISTER_PROJECTS', { projects: [Number(projectId)] });
+}
+
+/** Checked per issue because issue security can hide single issues in a visible project. */
+export function canBrowseIssue(jira: Jira, accountId: string | undefined, issueId: string): Promise<boolean> {
+  return allowed(jira, accountId, 'BROWSE_PROJECTS', { issues: [Number(issueId)] });
+}
