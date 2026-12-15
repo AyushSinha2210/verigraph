@@ -95,3 +95,28 @@ export async function fetchIssues(
   }
   return bundles;
 }
+
+/** Streams every issue changed inside the window, one page at a time, to keep memory flat. */
+export async function* scanIssues(
+  jira: Jira,
+  projectKey: string,
+  windowDays: number,
+  approverFieldId: string | null
+): AsyncGenerator<IssueBundle[]> {
+  let nextPageToken: string | undefined;
+  do {
+    const page = await jira.request<{ issues: IssueBundle['issue'][]; nextPageToken?: string }>(
+      'POST',
+      '/rest/api/3/search/jql',
+      {
+        jql: `project = "${projectKey}" AND updated >= -${windowDays}d ORDER BY key ASC`,
+        fields: fieldList(approverFieldId),
+        properties: [GATE_PROPERTY],
+        maxResults: PAGE,
+        ...(nextPageToken ? { nextPageToken } : {})
+      }
+    );
+    yield await attachHistories(jira, page.issues);
+    nextPageToken = page.nextPageToken;
+  } while (nextPageToken);
+}
