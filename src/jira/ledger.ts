@@ -62,3 +62,13 @@ async function ledgerFieldId(db: Db, jira: Jira): Promise<string | null> {
   if (field) await setMeta(db, 'ledger-field', field.id);
   return field?.id ?? null;
 }
+
+function toEntry(history: RawHistory): AnchorEntry | null {
+  // Anyone who can edit the issue could type a fake anchor, so only the app's own entries count.
+  if (actorKind(history.author) !== 'non_human') return null;
+  for (const item of history.items) {
+    const message = parseAnchor(toLabel(item)) ?? parseAnchor(item.to ?? '');
+    if (message) return { historyId: history.id, createdAt: toEpoch(history.created), message };
+  }
+  return null;
+}
