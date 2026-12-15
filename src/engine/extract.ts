@@ -141,3 +141,37 @@ function findApproval(
     index
   };
 }
+
+/** Turns one issue and its changelog into pseudonymised evidence. Comments are never read. */
+export function extractEvidence(
+  issue: RawIssue,
+  rawHistories: readonly RawHistory[],
+  options: ExtractOptions
+): Evidence {
+  const { fields } = issue;
+  const histories = sortHistories(rawHistories);
+  const isDone = fields.status?.statusCategory?.key === 'done';
+  const { approval, problem, index } = findApproval(issue, histories, options, isDone);
+  const timeline = assigneeTimeline(histories, fields.assignee?.accountId ?? null, index);
+  const ps = (accountId: string | null | undefined) => (accountId ? options.pseudonym(accountId) : null);
+
+  return {
+    issueId: issue.id,
+    issueKey: issue.key,
+    issueType: fields.issuetype?.name ?? '',
+    updatedAt: toEpoch(fields.updated),
+    isDone,
+    implementerPs: ps(fields.assignee?.accountId),
+    implementerAtApprovalPs: ps(timeline.atApproval),
+    priorAssigneePs: timeline.previous.map(options.pseudonym),
+    approval,
+    approvalProblem: problem,
+    gates: {
+      description: hasText(fields.description),
+      attachment: (fields.attachment?.length ?? 0) > 0,
+      linked_issue: (fields.issuelinks?.length ?? 0) > 0,
+      fix_version: (fields.fixVersions?.length ?? 0) > 0
+    },
+    isFixture: options.isFixture
+  };
+}
