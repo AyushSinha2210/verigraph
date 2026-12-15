@@ -14,3 +14,13 @@ export function plural(count: number, one: string, many = `${one}s`): string {
 export function nameOf(names: Record<string, string>, pseudonym: string): string {
   return names[pseudonym] ?? `Erased person ${pseudonym.slice(2, 8)}`;
 }
+
+/** Date inputs work in local days, so both ends are built from local midnight. */
+export const toDateInput = (epoch: number) => {
+  const date = new Date(epoch);
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+};
+
+export const fromDateInput = (value: string, endOfDay = false) =>
+  value ? new Date(`${value}T${endOfDay ? '23:59:59.999' : '00:00:00'}`).getTime() : null;
