@@ -12,3 +12,33 @@ import { demoTeamsOf } from '../packs/demo';
 import type { Ctx } from './context';
 
 export type Counts = Record<Verdict, number>;
+
+const noCounts = (): Counts => ({ PASS: 0, FAIL: 0, DRIFT: 0, UNVERIFIED: 0 });
+
+export interface Readiness {
+  /** Share of results that passed, or null when there is nothing to score. */
+  percent: number | null;
+  counts: Counts;
+}
+
+export interface ControlRow {
+  control: Control;
+  scope: ControlScope;
+  live: Counts;
+  demo: Counts;
+}
+
+export interface CoverageRow {
+  check: CheckId;
+  counts: Counts;
+  /** Why this check could not run, most common first. */
+  gaps: { reason: Reason; count: number }[];
+}
+
+export interface Overview {
+  live: Readiness;
+  demo: Readiness;
+  controls: ControlRow[];
+  coverage: { live: CoverageRow[]; demo: CoverageRow[] };
+  snapshot: Snapshot | null;
+}
