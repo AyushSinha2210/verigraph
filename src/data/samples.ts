@@ -47,3 +47,22 @@ interface SampleRow {
   selected_json: string;
   created_at: number | string;
 }
+
+/** Returns abandoned samples too. Hiding them would hide an attempt to shop for a good one. */
+export async function listSamples(db: Db, projectKey: string): Promise<Sample[]> {
+  const rows = await db.query<SampleRow>(
+    `SELECT ${COLUMNS.slice(1).join(', ')} FROM samples WHERE project_key = ? ORDER BY created_at DESC`,
+    [projectKey]
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    population: JSON.parse(row.population_json) as Population,
+    populationHash: row.population_hash,
+    commitHistoryId: row.commit_anchor_ref,
+    seed: row.seed,
+    seedSource: row.seed_source,
+    size: Number(row.sample_size),
+    selectedKeys: JSON.parse(row.selected_json) as string[],
+    createdAt: Number(row.created_at)
+  }));
+}
