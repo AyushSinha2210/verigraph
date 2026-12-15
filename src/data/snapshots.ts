@@ -44,3 +44,29 @@ export async function latestSnapshot(db: Db, projectKey: string): Promise<Snapsh
   );
   return rows[0] ? toSnapshot(rows[0]) : null;
 }
+
+export async function listSnapshots(db: Db, projectKey: string): Promise<Snapshot[]> {
+  const rows = await db.query<SnapshotRow>(
+    `SELECT ${COLUMNS} FROM snapshots WHERE project_key = ? ORDER BY seq`,
+    [projectKey]
+  );
+  return rows.map(toSnapshot);
+}
+
+export interface LeafSlot {
+  issueKey: string;
+  controlCode: string;
+  leafHash: string;
+}
+
+interface SlotRow {
+  issue_key: string;
+  control_code: string;
+  leaf_hash: string;
+}
+
+const toSlot = (row: SlotRow): LeafSlot => ({
+  issueKey: row.issue_key,
+  controlCode: row.control_code,
+  leafHash: row.leaf_hash
+});
