@@ -162,3 +162,20 @@ export async function setAnchorRef(db: Db, projectKey: string, seq: number, anch
 
 /** Reads in pages because one response may not exceed 4 MiB. */
 const PAGE = 10_000;
+
+/** Every leaf with its range of snapshots, in tree order. */
+export async function loadLeafRanges(db: Db, projectKey: string): Promise<LeafRange[]> {
+  const ranges: LeafRange[] = [];
+  for (let offset = 0; ; offset += PAGE) {
+    const rows = await db.query<{ leaf_hash: string; from_seq: number | string; to_seq: number | string }>(
+      `SELECT leaf_hash, from_seq, to_seq FROM snapshot_leaves
+       WHERE project_key = ? ORDER BY issue_key, control_code, from_seq LIMIT ${PAGE} OFFSET ${offset}`,
+      [projectKey]
+    );
+    for (const row of rows) {
+      const toSeq = Number(row.to_seq);
+      ranges.push([row.leaf_hash, Number(row.from_seq), toSeq === OPEN ? null : toSeq]);
+    }
+    if (rows.length < PAGE) return ranges;
+  }
+}
