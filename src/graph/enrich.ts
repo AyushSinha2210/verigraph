@@ -81,3 +81,18 @@ async function runPool<T>(tasks: (() => Promise<T>)[]): Promise<T[]> {
   await Promise.all(Array.from({ length: Math.min(CONCURRENCY, tasks.length) }, worker));
   return results;
 }
+
+/** Fetches each subject once, however many issues refer to it. */
+export function fetchGraphFacts(
+  graph: GraphClient,
+  targets: EnrichTargets,
+  people: Pseudonymiser
+): Promise<FactRecord[]> {
+  const { cloudId } = targets;
+  return runPool([
+    ...[...new Set(targets.accountIds)].map((id) => () => fetchTeams(graph, id, people)),
+    ...targets.issueIds.map((id) => () => fetchPullRequests(graph, cloudId, id, people)),
+    ...targets.issueIds.map((id) => () => fetchDeployments(graph, cloudId, id)),
+    ...[...new Set(targets.policyPageAris)].map((page) => () => fetchCustody(graph, page, people))
+  ]);
+}
