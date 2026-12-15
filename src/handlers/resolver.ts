@@ -190,3 +190,22 @@ define('saveScope', 'admin', async (caller, input) => {
   });
   return startJob(caller, { type: 'scan', projectKey, anchor: false });
 });
+
+define('seed', 'admin', async (caller) => {
+  await requireSettings(caller);
+  return startJob(caller, { type: 'seed', projectKey: caller.projectKey, accountId: caller.accountId });
+});
+
+define('unseed', 'admin', (caller) => startJob(caller, { type: 'unseed', projectKey: caller.projectKey }));
+
+define('scan', 'admin', (caller) =>
+  startJob(caller, { type: 'scan', projectKey: caller.projectKey, anchor: false })
+);
+
+define('overview', 'browse', ({ ctx, projectKey }) => loadOverview(ctx, projectKey));
+
+define('graph', 'browse', async (caller, input) =>
+  loadApprovalGraph(caller.ctx, caller.projectKey, await requireSettings(caller), input?.demo === true)
+);
+
+define('connectGraph', 'browse', async () => ({ connected: await graphAsUser.connect() }));
