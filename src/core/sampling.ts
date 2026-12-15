@@ -32,3 +32,13 @@ export function drawSample(issueKeys: readonly string[], seed: string, size: num
 export function seedFromAnchor(entry: Pick<AnchorEntry, 'historyId' | 'createdAt'>): string {
   return `${entry.historyId}:${entry.createdAt}`;
 }
+
+/** Only the first ledger entry after the commitment counts. Waiting for a nicer one is not possible. */
+export function findRevealAnchor(entries: readonly AnchorEntry[], commitHistoryId: string): AnchorEntry | null {
+  let best: AnchorEntry | null = null;
+  for (const entry of entries) {
+    if (compareHistoryIds(entry.historyId, commitHistoryId) <= 0) continue;
+    if (!best || compareHistoryIds(entry.historyId, best.historyId) < 0) best = entry;
+  }
+  return best;
+}
