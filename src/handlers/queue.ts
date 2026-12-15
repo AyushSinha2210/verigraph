@@ -63,3 +63,10 @@ async function runProjectJob(job: Exclude<Job, { type: 'migrate' }>, installatio
     await update('failed', isExpected ? (error as Error).message : 'Something went wrong. Try again.');
   }
 }
+
+export async function jobConsumer(event: { body: Job }, context: { installContext?: string }): Promise<void> {
+  const job = event.body;
+  if (job.type === 'migrate') return migrate();
+  if (!(await isReady())) throw new Error('The database is not ready yet');
+  await runProjectJob(job, context.installContext);
+}
