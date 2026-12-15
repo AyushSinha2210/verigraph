@@ -71,4 +71,38 @@ describe('Rovo and MCP actions', () => {
       isFixture: false
     });
   });
+
+  it('cite the snapshot and stay under 200 KB', async () => {
+    await seedDemo(ctx, PROJECT, 'acc-me');
+    for (const run of [getAuditReadiness, listFailingControls]) {
+      const response = await run({ projectKey: PROJECT }, caller);
+      expect(response).toMatchObject({ snapshotSeq: 1, asOf: expect.any(String) });
+      expect(JSON.stringify(response).length).toBeLessThan(200_000);
+    }
+  });
+
+  it('refuse a person who cannot see the project or issue', async () => {
+    const { key } = await selfApprovedIssue();
+    allow.browse = false;
+    const refused = { error: 'Not found, or you do not have access.' };
+    expect(await evaluateIssueCompliance({ issueKey: key }, caller)).toEqual(refused);
+    expect(await getAuditReadiness({ projectKey: PROJECT }, caller)).toEqual(refused);
+    expect(await evaluateIssueCompliance({ issueKey: 'PAY-999' }, caller)).toEqual(refused);
+  });
+
+  it('refuse a call without an account', async () => {
+    expect(await getAuditReadiness({ projectKey: PROJECT }, {})).toHaveProperty('error');
+  });
+
+  it('use the issue on screen when the model sends a bad key', async () => {
+    const { key } = await selfApprovedIssue();
+    const payload = { issueKey: 'the current one', context: { jira: { issueKey: key } } };
+    expect(await gateCheck(payload, caller)).toMatchObject({ issueKey: key });
+  });
+
+  it('explain that no sample was drawn', async () => {
+    expect(await drawAuditSample({ projectKey: PROJECT }, caller)).toEqual({
+      error: expect.stringContaining('Sampling')
+    });
+  });
 });
