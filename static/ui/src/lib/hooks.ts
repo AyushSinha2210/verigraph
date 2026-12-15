@@ -33,3 +33,25 @@ export function useLoad<T>(load: () => Promise<T>, deps: readonly unknown[]): Lo
   }, [reload]);
   return { ...state, reload };
 }
+
+/** Runs one action at a time and keeps its error on screen until the next attempt. */
+export function useAction(): {
+  busy: string | null;
+  error: string | null;
+  run: (name: string, action: () => Promise<unknown>) => Promise<void>;
+} {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const run = useCallback(async (name: string, action: () => Promise<unknown>) => {
+    setBusy(name);
+    setError(null);
+    try {
+      await action();
+    } catch (failure) {
+      setError(messageOf(failure));
+    } finally {
+      setBusy(null);
+    }
+  }, []);
+  return { busy, error, run };
+}
