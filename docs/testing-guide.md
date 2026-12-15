@@ -37,3 +37,9 @@ Demo tickets run through the same engine as real ones. Only the source of their 
 - **Offline check:** press **Download audit pack**, unzip it, open `verify.html` and choose `pack.json`.
 - **Erasure:** on **Approval graph**, erase a made-up person. Their name becomes a pseudonym, and **Verify** still succeeds.
 - **Rovo:** ask the VeriGraph Auditor agent to "Find separation of duties violations in this project".
+
+## If your site is missing something
+
+Without Teamwork Graph consent, teams, pull requests or a linked policy, the affected checks show Unverified with the reason. That is the intended behavior. Without Rovo, everything except the agent and MCP tools works.
+
+To clean up, open **Settings** and press **Delete demo tickets**.
