@@ -70,3 +70,25 @@ const toSlot = (row: SlotRow): LeafSlot => ({
   controlCode: row.control_code,
   leafHash: row.leaf_hash
 });
+
+/** The order here is the leaf order in the Merkle tree. */
+export async function currentLeaves(db: Db, projectKey: string): Promise<LeafSlot[]> {
+  const rows = await db.query<SlotRow>(
+    `SELECT issue_key, control_code, leaf_hash FROM evaluations
+     WHERE project_key = ? ORDER BY issue_key, control_code`,
+    [projectKey]
+  );
+  return rows.map(toSlot);
+}
+
+/** Marks a leaf that is still part of the newest snapshot. */
+const OPEN = 2_147_483_647;
+
+async function openLeaves(db: Db, projectKey: string): Promise<LeafSlot[]> {
+  const rows = await db.query<SlotRow>(
+    `SELECT issue_key, control_code, leaf_hash FROM snapshot_leaves
+     WHERE project_key = ? AND to_seq = ? ORDER BY issue_key, control_code`,
+    [projectKey, OPEN]
+  );
+  return rows.map(toSlot);
+}
