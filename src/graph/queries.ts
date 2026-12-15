@@ -33,3 +33,17 @@ export const QUERIES = {
     '... on AtlassianUser { accountId }'
   )
 };
+
+export interface PullRequestNode {
+  id: string;
+  author?: { accountId?: string } | null;
+}
+
+export interface UserNode {
+  accountId?: string;
+}
+
+export const ari = {
+  user: (accountId: string) => `ari:cloud:identity::user/${accountId}`,
+  issue: (cloudId: string, issueId: string) => `ari:cloud:jira:${cloudId}:issue/${issueId}`
+};
