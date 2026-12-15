@@ -93,3 +93,21 @@ describe('merkle tree', () => {
     expect(() => merkleProof(leaves(2), 2)).toThrow(RangeError);
   });
 });
+
+describe('snapshot chain', () => {
+  const build = (count: number) => {
+    let prevHash = GENESIS_HASH;
+    return Array.from({ length: count }, (_, i) => {
+      const link = {
+        seq: i + 1,
+        projectKey: 'PAY',
+        prevHash,
+        merkleRoot: hashLeaf(String(i)),
+        createdAt: 1000 + i,
+        engineVersion: '1.0.0'
+      };
+      prevHash = hashLink(link);
+      return { ...link, snapshotHash: prevHash };
+    });
+  };
+});
