@@ -32,3 +32,83 @@ function Headline({ issue }: { issue: IssueView }) {
     </div>
   );
 }
+
+export function Panel() {
+  const loaded = useLoad(() => call('issue'), []);
+  const [enriched, setEnriched] = useState<IssueView | null>(null);
+  const [remediation, setRemediation] = useState<string | null>(null);
+  const { busy, error, run } = useAction();
+
+  if (loaded.error) {
+    return (
+      <Notice tone="error">
+        {loaded.error} <Button onClick={loaded.reload}>Try again</Button>
+      </Notice>
+    );
+  }
+  if (!loaded.data) return <Loading label="Checking the approval history" />;
+  if ('notSetUp' in loaded.data) {
+    return <Notice>VeriGraph is not set up here. A project admin can start it from the project’s VeriGraph page.</Notice>;
+  }
+  if ('isLedger' in loaded.data) {
+    return <Notice>This is the Audit Ledger. Keep it: auditors compare snapshots against its history.</Notice>;
+  }
+
+  const issue = enriched ?? loaded.data;
+  const checks = uniqueChecks(issue.evaluations);
+  const failures = checks.filter((check) => check.verdict === 'FAIL');
+  const needsGraph = checks.some((check) => check.reason?.startsWith('graph_'));
+
+  const readGraph = async () => setEnriched((await call('enrichIssue')).issue);
+  const refresh = () => {
+    setEnriched(null);
+    loaded.reload();
+  };
+  const remediate = async () => {
+    const findings = failures.map((check) => explain(check, issue.names));
+    setRemediation((await call('remediate', { findings })).issueKey);
+  };
+
+  return (
+    <main class="panel">
+      <Headline issue={issue} />
+      <ul class="checks">
+        {checks.map((check) => (
+          <li>
+            <VerdictBadge verdict={check.verdict} />
+            <div>
+              <strong>{CHECK_NAMES[check.id]}</strong>
+              <p class="hint">{explain(check, issue.names)}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <div class="actions">
+        {failures.length > 0 && !issue.isFixture && !remediation && (
+          <Button primary busy={busy === 'remediate'} onClick={() => run('remediate', remediate)}>
+            Create remediation
+          </Button>
+        )}
+        {needsGraph && (
+          <Button busy={busy === 'graph'} onClick={() => run('graph', readGraph)}>
+            Check with Teamwork Graph
+          </Button>
+        )}
+        <Button busy={loaded.loading} onClick={refresh}>
+          Check again
+        </Button>
+      </div>
+      {remediation && (
+        <Notice tone="good">
+          Created{' '}
+          <button type="button" class="link" onClick={() => void router.open(`/browse/${remediation}`)}>
+            {remediation}
+          </button>{' '}
+          and linked it to this issue.
+        </Notice>
+      )}
+      {error && <Notice tone="error">{error}</Notice>}
+      <ProofDrawer />
+    </main>
+  );
+}
