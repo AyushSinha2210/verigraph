@@ -31,3 +31,18 @@ flowchart TB
 3. Approvals are stored as edges from implementer to approver. The database groups them, and the ring search looks for reciprocal pairs, cycles of three and concentration.
 4. Each control runs its checks. The worst check decides the result.
 5. A result is written only if the hash of its inputs changed. The gate property is written only if it differs from what the issue holds.
+
+When a new approval completes or breaks a ring, the other changes in that ring are evaluated again in the same run.
+
+## Results
+
+| Result | Meaning |
+| --- | --- |
+| PASS | The evidence shows the control was met |
+| FAIL | The evidence shows it was not |
+| DRIFT | It was met, but something changed afterwards |
+| UNVERIFIED | The evidence is missing, and the reason is recorded |
+
+The release gate opens only when I1 is PASS and no control is FAIL. Missing graph data does not close it, because many sites have none.
+
+## Integrity
