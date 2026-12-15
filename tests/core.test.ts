@@ -159,4 +159,34 @@ describe('ledger anchors', () => {
 
 describe('sampling', () => {
   const keys = Array.from({ length: 50 }, (_, i) => `PAY-${i + 1}`);
+
+  it('draws the same sample whatever the input order', () => {
+    expect(drawSample([...keys].reverse(), 'seed', 5)).toEqual(drawSample(keys, 'seed', 5));
+  });
+
+  it('draws another sample for another seed', () => {
+    expect(drawSample(keys, 'seed-1', 5)).not.toEqual(drawSample(keys, 'seed-2', 5));
+  });
+
+  it('never repeats an issue', () => {
+    expect(new Set(drawSample([...keys, ...keys], 'seed', 50)).size).toBe(50);
+  });
+
+  it('hashes the query together with the keys', () => {
+    const population = { controlCode: 'C', from: 1, to: 2, includeFixtures: false, issueKeys: keys };
+    expect(hashPopulation({ ...population, issueKeys: [...keys].reverse() })).toBe(hashPopulation(population));
+    expect(hashPopulation({ ...population, to: 3 })).not.toBe(hashPopulation(population));
+  });
+
+  it('sorts keys by code unit and removes duplicates', () => {
+    expect(sortKeys(['PAY-2', 'PAY-10', 'PAY-2'])).toEqual(['PAY-10', 'PAY-2']);
+  });
+
+  it('reveals with the first entry after the commitment', () => {
+    const message = { kind: 'head', seq: 1, snapshotHash: 'a'.repeat(64), at: 1 } as const;
+    const entries = ['30', '9', '20', '10'].map((historyId) => ({ historyId, createdAt: 5, message }));
+    const reveal = findRevealAnchor(entries, '10')!;
+    expect(seedFromAnchor(reveal)).toBe('20:5');
+    expect(findRevealAnchor(entries, '30')).toBeNull();
+  });
 });
