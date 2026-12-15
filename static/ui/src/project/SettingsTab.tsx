@@ -155,3 +155,26 @@ function ControlCard({ row, refresh }: { row: ControlRow; refresh: () => void })
     </details>
   );
 }
+
+function DemoData({ state, refresh }: TabProps) {
+  const { busy, error, run } = useAction();
+  const seeded = state.liveIssueKey !== null;
+  const change = () => run('demo', () => call(seeded ? 'unseed' : 'seed').then(refresh));
+  return (
+    <Section
+      title="Demo data"
+      hint={
+        seeded
+          ? 'Removing it deletes the 13 demo tickets from Jira, including your live ticket.'
+          : 'Adds 12 tickets with made-up people and one real ticket assigned to you.'
+      }
+      actions={
+        <Button danger={seeded} busy={busy !== null} onClick={change}>
+          {seeded ? 'Delete demo tickets' : 'Add demo tickets'}
+        </Button>
+      }
+    >
+      {error && <Notice tone="error">{error}</Notice>}
+    </Section>
+  );
+}
