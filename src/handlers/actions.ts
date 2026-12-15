@@ -113,3 +113,19 @@ async function issueLeaves(ctx: Ctx, issueKey: string) {
   if (leaves.length === 0) throw new UserError('VeriGraph has not checked this issue yet. Open its VeriGraph panel.');
   return leaves;
 }
+
+export const evaluateIssueCompliance = action('issue', async (ctx, issueKey) => {
+  const leaves = await issueLeaves(ctx, issueKey);
+  const unverified = leaves.flatMap((leaf) =>
+    leaf.checks.flatMap((check) => (check.verdict === 'UNVERIFIED' && check.reason ? [check.reason] : []))
+  );
+  return {
+    ...(await envelope(ctx, projectOf(issueKey), leaves[0]!.isFixture, unverified)),
+    issueKey,
+    results: leaves.map((leaf) => ({
+      control: leaf.controlCode,
+      result: leaf.result,
+      checks: leaf.checks.map(({ id, verdict, reason }) => ({ id, verdict, reason }))
+    }))
+  };
+});
