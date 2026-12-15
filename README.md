@@ -64,3 +64,11 @@ Follow [docs/setup.md](docs/setup.md). To judge or test an installed copy, follo
 [docs/architecture.md](docs/architecture.md) explains how the parts work together. [docs/decisions.md](docs/decisions.md) records where the build differs from the original plan, and why.
 
 ## Honest limits
+
+- A Jira admin can delete the Audit Ledger issue. Verification then fails, but the witness is gone. Exported packs are the second witness, so export one regularly.
+- Anyone who can edit an issue can overwrite its `verigraph.gate` property through Jira's API. VeriGraph repairs it at the next check, and the stored result is not affected. Treat the workflow validator as a guard rail and the snapshots as the evidence.
+- Pseudonyms are keyed hashes. After erasure VeriGraph cannot name the person, but someone who has both the install's secret salt and the account ID could recompute the pseudonym.
+- Teamwork Graph shows each person only what they may see, and answers only while a person is using the app. Without consent, teams or pull requests, I2, I3 and I5 stay UNVERIFIED and say why.
+- Jira can deliver issue events up to three minutes late. Opening the VeriGraph panel checks the issue at once.
+- The workflow validator, `rovo:mcp`, `rovo:skill` and Teamwork Graph are Forge preview features and may change.
+- Verification runs inside one 25 second call. Projects with many thousands of results and months of snapshots should verify the exported pack offline instead.
