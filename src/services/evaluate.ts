@@ -125,3 +125,18 @@ async function analyzeProject(ctx: Ctx, projectKey: string, settings: ProjectSet
   ]);
   return { live: analyzeApprovals(live, settings), demo: analyzeApprovals(demo, settings) };
 }
+
+async function affectedIssues(ctx: Ctx, projectKey: string, before: Analyses, after: Analyses): Promise<string[]> {
+  const keys = new Set<string>();
+  for (const lane of ['live', 'demo'] as const) {
+    const ids = new Set([...before[lane].flagged.keys(), ...after[lane].flagged.keys()]);
+    for (const id of ids) {
+      if (before[lane].flagged.has(id) === after[lane].flagged.has(id)) continue;
+      const [implementer, approver] = id.split('>') as [string, string];
+      for (const key of await issuesBetween(ctx.db, projectKey, implementer, approver, lane === 'demo')) {
+        keys.add(key);
+      }
+    }
+  }
+  return [...keys];
+}
