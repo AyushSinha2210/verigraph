@@ -103,3 +103,51 @@ async function rollBack(db: Db, projectKey: string, seq: number): Promise<void> 
   await db.query('DELETE FROM snapshot_leaves WHERE project_key = ? AND from_seq = ?', [projectKey, seq]);
   await db.query('UPDATE snapshot_leaves SET to_seq = ? WHERE project_key = ? AND to_seq = ?', [OPEN, projectKey, seq]);
 }
+
+/**
+ * Stores only the difference to the previous snapshot: each leaf is one row with the range of
+ * snapshots it belongs to. The snapshot row is written last, so it appears only when complete.
+ * Callers must hold the project lock.
+ */
+export async function insertSnapshot(db: Db, snapshot: Snapshot, leaves: readonly LeafSlot[]): Promise<void> {
+  const { projectKey, seq } = snapshot;
+  await rollBack(db, projectKey, seq);
+  const id = (slot: LeafSlot) => `${slot.issueKey}|${slot.controlCode}`;
+  const previous = new Map((await openLeaves(db, projectKey)).map((slot) => [id(slot), slot]));
+  const added = leaves.filter((slot) => previous.get(id(slot))?.leafHash !== slot.leafHash);
+  const current = new Map(leaves.map((slot) => [id(slot), slot.leafHash]));
+
+  const closed = new Map<string, string[]>();
+  for (const [key, slot] of previous) {
+    if (current.get(key) === slot.leafHash) continue;
+    closed.set(slot.controlCode, [...(closed.get(slot.controlCode) ?? []), slot.issueKey]);
+  }
+  for (const [controlCode, issueKeys] of closed) {
+    await queryIn(
+      db,
+      `UPDATE snapshot_leaves SET to_seq = ?
+       WHERE project_key = ? AND to_seq = ? AND control_code = ? AND issue_key IN (?*)`,
+      [seq, projectKey, OPEN, controlCode],
+      issueKeys
+    );
+  }
+  await insertRows(
+    db,
+    'snapshot_leaves',
+    ['project_key', 'issue_key', 'control_code', 'from_seq', 'to_seq', 'leaf_hash'],
+    added.map((slot) => [projectKey, slot.issueKey, slot.controlCode, seq, OPEN, slot.leafHash])
+  );
+  await insertRows(db, 'snapshots', COLUMNS.split(', '), [
+    [
+      projectKey,
+      seq,
+      snapshot.prevHash,
+      snapshot.merkleRoot,
+      snapshot.snapshotHash,
+      snapshot.createdAt,
+      snapshot.engineVersion,
+      snapshot.leafCount,
+      snapshot.anchorRef
+    ]
+  ]);
+}
