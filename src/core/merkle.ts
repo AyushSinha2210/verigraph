@@ -49,3 +49,12 @@ export function merkleProof(leafHashes: readonly string[], index: number): Proof
   }
   return proof;
 }
+
+export function verifyProof(leafHash: string, proof: readonly ProofStep[], root: string): boolean {
+  let current = fromHex(leafHash);
+  for (const step of proof) {
+    const sibling = fromHex(step.hash);
+    current = step.side === 'left' ? hashNode(sibling, current) : hashNode(current, sibling);
+  }
+  return toHex(current) === root;
+}
