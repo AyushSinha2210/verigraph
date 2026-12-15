@@ -22,3 +22,18 @@ async function fetchTeams(graph: GraphClient, accountId: string, people: Pseudon
     value: nodes.map((team) => team.id)
   };
 }
+
+async function fetchPullRequests(
+  graph: GraphClient,
+  cloudId: string,
+  issueId: string,
+  people: Pseudonymiser
+): Promise<FactRecord> {
+  const { field, query } = QUERIES.pullRequests;
+  const { status, nodes } = await graph.collect<PullRequestNode>(field, query, ari.issue(cloudId, issueId));
+  const value: PullRequest[] = nodes.map((pr) => ({
+    id: pr.id,
+    authorPs: pr.author?.accountId ? people.of(pr.author.accountId) : null
+  }));
+  return { subjectKey: subject.issue(issueId), factType: 'pull_requests', status, value };
+}
