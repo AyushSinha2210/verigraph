@@ -124,3 +124,30 @@ async function loadTeams(
   const cache = await FactCache.load(ctx.db, keys, ctx.now());
   return (pseudonym) => cache.get<string[]>(subject.user(pseudonym), 'teams').value ?? [];
 }
+
+export async function loadApprovalGraph(
+  ctx: Ctx,
+  projectKey: string,
+  settings: ProjectSettings,
+  isFixture: boolean
+): Promise<ApprovalGraph> {
+  const counts = await countEdges(ctx.db, projectKey, isFixture, ctx.now() - settings.windowDays * DAY);
+  const { findings, flagged } = analyzeApprovals(counts, settings);
+  const actors = await findActors(
+    ctx.db,
+    counts.flatMap((edge) => [edge.implementerPs, edge.approverPs])
+  );
+  const teamsOf = await loadTeams(ctx, actors, isFixture);
+  return {
+    names: await resolveNames(ctx.jira, actors),
+    edges: counts
+      .filter((edge) => edge.implementerPs !== edge.approverPs)
+      .map((edge) => ({
+        ...edge,
+        flag: flagged.get(edgeId(edge.implementerPs, edge.approverPs))?.reason ?? null,
+        sameTeam: teamsOf(edge.implementerPs).some((team) => teamsOf(edge.approverPs).includes(team))
+      })),
+    findings,
+    selfApprovals: counts.filter((edge) => edge.implementerPs === edge.approverPs)
+  };
+}
