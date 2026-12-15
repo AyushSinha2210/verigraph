@@ -31,3 +31,27 @@ const SUMMARIES: Partial<Record<Reason, string>> = {
   implementer_owns_policy: 'the implementer owns the policy',
   missing_evidence: 'required evidence is missing'
 };
+
+/**
+ * The gate opens only with a proven independent approval (I1) and no failed control.
+ * Graph-based checks that could not run do not block, because many sites have no graph data.
+ */
+export function computeGate(evaluations: readonly Evaluation[], issueUpdated: number, now: number): GateValue {
+  const failed = evaluations.filter((evaluation) => evaluation.result === 'FAIL');
+  const independence = evaluations.flatMap((e) => e.checks).find((check) => check.id === 'I1');
+  const approvalProven = independence?.verdict === 'PASS';
+  const cause =
+    (!approvalProven && independence) ||
+    failed.flatMap((evaluation) => evaluation.checks).find((check) => check.verdict === 'FAIL');
+  const reason = cause ? cause.reason : null;
+
+  return {
+    v: 1,
+    result: approvalProven && failed.length === 0 ? 'PASS' : 'FAIL',
+    summary: reason ? (SUMMARIES[reason] ?? reason) : approvalProven ? '' : 'independence was not checked',
+    controls: failed.map((evaluation) => evaluation.controlCode),
+    issueUpdated,
+    evaluatedAt: now,
+    engine: ENGINE_VERSION
+  };
+}
