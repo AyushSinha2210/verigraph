@@ -30,3 +30,25 @@ export function edgeId(implementerPs: Ps, approverPs: Ps): string {
 }
 
 type Adjacency = Map<Ps, Map<Ps, number>>;
+
+/** Self-approvals are I1's job, so they are left out of the graph. */
+function buildAdjacency(edges: readonly EdgeCount[]): Adjacency {
+  const adjacency: Adjacency = new Map();
+  for (const { implementerPs, approverPs, count } of edges) {
+    if (implementerPs === approverPs) continue;
+    const targets = adjacency.get(implementerPs) ?? new Map<Ps, number>();
+    targets.set(approverPs, (targets.get(approverPs) ?? 0) + count);
+    adjacency.set(implementerPs, targets);
+  }
+  return adjacency;
+}
+
+function findReciprocal(adjacency: Adjacency): RingFinding[] {
+  const findings: RingFinding[] = [];
+  for (const [a, targets] of adjacency) {
+    for (const b of targets.keys()) {
+      if (a < b && adjacency.get(b)?.has(a)) findings.push({ reason: 'reciprocal_approvals', actors: [a, b] });
+    }
+  }
+  return findings;
+}
