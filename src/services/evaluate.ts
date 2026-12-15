@@ -181,3 +181,27 @@ function hashInputs(scoped: ScopedControl, item: Subject, policy: Policy, evalua
   };
   return sha256Hex(canonicalize(inputs as unknown as Json));
 }
+
+function toWrite(
+  projectKey: string,
+  item: Subject,
+  evaluation: Evaluation,
+  inputsHash: string,
+  now: number
+): EvaluationWrite {
+  const leaf: Leaf = {
+    projectKey,
+    issueKey: item.evidence.issueKey,
+    controlCode: evaluation.controlCode,
+    result: evaluation.result,
+    checks: evaluation.checks,
+    implementer: implementerOf(item.evidence),
+    approver: item.evidence.approval?.approverPs ?? null,
+    inputsHash,
+    engineVersion: ENGINE_VERSION,
+    isFixture: item.evidence.isFixture,
+    evaluatedAt: now
+  };
+  const leafJson = canonicalize(leaf as unknown as Json);
+  return { leaf, leafJson, leafHash: hashLeaf(leafJson), isDone: item.evidence.isDone };
+}
