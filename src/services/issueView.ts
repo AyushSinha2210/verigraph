@@ -25,3 +25,16 @@ function peopleIn(evaluations: readonly Evaluation[]): string[] {
     .flatMap((check) => Object.values(check.detail ?? {}).flat())
     .filter((value): value is string => typeof value === 'string' && value.startsWith('p_'));
 }
+
+export async function toIssueView(ctx: Ctx, projectKey: string, issue: EvaluatedIssue): Promise<IssueView> {
+  const actors = await findActors(ctx.db, peopleIn(issue.evaluations));
+  const seeded = await listSeeded(ctx.db, projectKey);
+  return {
+    issueKey: issue.evidence.issueKey,
+    isFixture: issue.evidence.isFixture,
+    isLiveTicket: seeded.some((entry) => entry.kind === 'live' && entry.issueKey === issue.evidence.issueKey),
+    gate: issue.gate,
+    evaluations: issue.evaluations,
+    names: await resolveNames(ctx.jira, actors)
+  };
+}
