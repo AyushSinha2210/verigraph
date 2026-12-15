@@ -99,3 +99,45 @@ interface ApprovalFinding {
   problem: Evidence['approvalProblem'];
   index: number;
 }
+
+function findApproval(
+  issue: RawIssue,
+  histories: readonly RawHistory[],
+  options: ExtractOptions,
+  isDone: boolean
+): ApprovalFinding {
+  const approved = new Set(options.approvedStatusNames.map(normalise));
+  const moves = statusMoves(histories);
+  // The most recent approval is the one in force, even when an app made it.
+  const last = moves.findLast((move) => approved.has(move.to));
+  if (last) {
+    const history = histories[last.index]!;
+    const none = { approval: null, index: last.index };
+    const kind = actorKind(history.author);
+    if (isWithdrawn(moves, last, normalise(issue.fields.status?.name ?? ''), isDone)) {
+      return { ...none, problem: 'approval_withdrawn' };
+    }
+    if (kind !== 'human') {
+      return { ...none, problem: kind === 'non_human' ? 'non_human_actor' : 'unknown_actor_type' };
+    }
+    return {
+      approval: {
+        approverPs: options.pseudonym(history.author!.accountId),
+        at: toEpoch(history.created),
+        source: options.isFixture ? 'fixture' : 'changelog'
+      },
+      problem: null,
+      index: last.index
+    };
+  }
+
+  const picked = approverFromField(issue, options.approverFieldId);
+  const index = histories.length;
+  if (!picked) return { approval: null, problem: null, index };
+  if (actorKind(picked) !== 'human') return { approval: null, problem: 'non_human_actor', index };
+  return {
+    approval: { approverPs: options.pseudonym(picked.accountId), at: null, source: 'field' },
+    problem: null,
+    index
+  };
+}
