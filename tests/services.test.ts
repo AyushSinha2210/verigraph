@@ -330,3 +330,7 @@ describe('snapshots and verification', () => {
     expect(proofs.length + pending.length).toBe(8);
   });
 });
+
+describe('snapshot storage', () => {
+  const rowCount = async () => (await ctx.db.query('SELECT leaf_hash FROM snapshot_leaves')).length;
+});
