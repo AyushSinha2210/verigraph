@@ -34,3 +34,15 @@ export interface RawHistory {
   author?: RawUser | null;
   items: RawChangeItem[];
 }
+
+/** The bulk changelog endpoint sends epoch values, the single-issue endpoint sends ISO strings. */
+export function toEpoch(value: string | number | undefined | null): number {
+  if (value === undefined || value === null) return 0;
+  if (typeof value === 'number') return value;
+  return /^\d+$/.test(value) ? Number(value) : Date.parse(value);
+}
+
+/** `item.toString` falls through to Object.prototype when Jira omits it, so only accept real strings. */
+export function toLabel(item: RawChangeItem): string {
+  return typeof item.toString === 'string' ? item.toString : '';
+}
