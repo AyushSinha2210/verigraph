@@ -87,3 +87,48 @@ function CommitForm({ state, onDone }: { state: TabProps['state']; onDone: () =>
     </form>
   );
 }
+
+function SampleCard({ sample, state, onDone }: { sample: Sample; state: TabProps['state']; onDone: () => void }) {
+  const { busy, error, run } = useAction();
+  const { population } = sample;
+  return (
+    <li class="sample">
+      <header>
+        <strong>{population.controlCode}</strong>
+        <span class="hint">
+          {plural(population.issueKeys.length, 'change')} approved {formatDate(population.from)} to{' '}
+          {formatDate(population.to)}
+        </span>
+      </header>
+      <dl>
+        <dt>Population hash</dt>
+        <dd>
+          <code title={sample.populationHash}>{shortHash(sample.populationHash)}</code> in Jira history entry{' '}
+          <code>{sample.commitHistoryId}</code>
+        </dd>
+        <dt>Seed</dt>
+        <dd>
+          {sample.seed === null ? (
+            'Not revealed yet'
+          ) : (
+            <>
+              <code>{sample.seed}</code> {sample.seedSource === 'auditor' ? 'from the auditor' : 'from the next ledger entry'}
+            </>
+          )}
+        </dd>
+        {sample.seed !== null && (
+          <>
+            <dt>Selected</dt>
+            <dd>{sample.selectedKeys.join(', ')}</dd>
+          </>
+        )}
+      </dl>
+      {sample.seed === null && state.isAdmin && (
+        <Button busy={busy !== null} onClick={() => run('reveal', () => call('revealSample', { id: sample.id }).then(onDone))}>
+          Reveal sample
+        </Button>
+      )}
+      {error && <Notice tone="error">{error}</Notice>}
+    </li>
+  );
+}
