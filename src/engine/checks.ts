@@ -37,3 +37,12 @@ function unusable(fact: Fact<unknown>, whenEmpty: Reason): Outcome | null {
 export function implementerOf(evidence: Evidence): Ps | null {
   return evidence.implementerAtApprovalPs ?? evidence.implementerPs;
 }
+
+/** Shared by every check that needs a human approver and an implementer. */
+function missingParty(evidence: Evidence): Outcome | null {
+  if (evidence.approvalProblem) return outcome('UNVERIFIED', evidence.approvalProblem);
+  if (!evidence.approval) {
+    return evidence.isDone ? outcome('FAIL', 'done_without_approval') : outcome('UNVERIFIED', 'approval_pending');
+  }
+  return implementerOf(evidence) ? null : outcome('UNVERIFIED', 'no_implementer');
+}
