@@ -492,4 +492,19 @@ describe('privacy', () => {
     await scanProject(ctx, PROJECT);
     expect(await findActors(ctx.db, [ana])).toEqual([]);
   });
+
+  it('reports at most once every seven days', async () => {
+    const report = async () => [];
+    expect(await reportPersonalData(ctx, report)).toEqual({ erased: 0 });
+    ctx.jira.clock += 6 * DAY;
+    expect(await reportPersonalData(ctx, report)).toBeNull();
+    ctx.jira.clock += DAY;
+    expect(await reportPersonalData(ctx, report)).toEqual({ erased: 0 });
+  });
+
+  it('leaves made-up people out of the report', async () => {
+    await seedDemo(ctx, PROJECT, 'acc-me');
+    const accounts = (await listReportableActors(ctx.db)).map((actor) => actor.accountId);
+    expect(accounts.every((id) => id.startsWith('acc-'))).toBe(true);
+  });
 });
