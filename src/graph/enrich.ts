@@ -37,3 +37,14 @@ async function fetchPullRequests(
   }));
   return { subjectKey: subject.issue(issueId), factType: 'pull_requests', status, value };
 }
+
+async function fetchDeployments(graph: GraphClient, cloudId: string, issueId: string): Promise<FactRecord> {
+  const { field, query } = QUERIES.deployments;
+  const { status, nodes } = await graph.collect<{ id: string }>(field, query, ari.issue(cloudId, issueId));
+  return {
+    subjectKey: subject.issue(issueId),
+    factType: 'deployments',
+    status,
+    value: nodes.map((deployment) => deployment.id)
+  };
+}
