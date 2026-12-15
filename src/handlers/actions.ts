@@ -16,3 +16,36 @@ interface ActionContext {
   principal?: { accountId?: string };
   installContext?: string;
 }
+
+interface ActionPayload {
+  projectKey?: string;
+  issueKey?: string;
+  context?: { jira?: { projectKey?: string; issueKey?: string } };
+}
+
+/** Every answer names the snapshot behind it, so a chat reply can be traced to verifiable evidence. */
+interface Envelope {
+  asOf: string;
+  snapshotSeq: number | null;
+  snapshotHash: string | null;
+  isFixture: boolean;
+  unverifiedReasons: Reason[];
+}
+
+type ActionResponse = (Envelope & Record<string, unknown>) | { error: string };
+
+async function envelope(
+  ctx: Ctx,
+  projectKey: string,
+  isFixture: boolean,
+  unverifiedReasons: readonly Reason[]
+): Promise<Envelope> {
+  const snapshot = await latestSnapshot(ctx.db, projectKey);
+  return {
+    asOf: new Date(ctx.now()).toISOString(),
+    snapshotSeq: snapshot?.seq ?? null,
+    snapshotHash: snapshot?.snapshotHash ?? null,
+    isFixture,
+    unverifiedReasons: [...new Set(unverifiedReasons)]
+  };
+}
