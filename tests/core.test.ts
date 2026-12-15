@@ -49,4 +49,20 @@ describe('canonical JSON', () => {
   it('orders keys and drops undefined members', () => {
     expect(canonicalize({ b: 1, a: [true, null], c: undefined })).toBe('{"a":[true,null],"b":1}');
   });
+
+  it('formats numbers as RFC 8785 requires', () => {
+    expect(canonicalize([1e30, 4.5, 2e-3, -0, 333333333.33333329])).toBe('[1e+30,4.5,0.002,0,333333333.3333333]');
+  });
+
+  it('sorts keys by UTF-16 code unit', () => {
+    expect(canonicalize({ '€': 1, '\r': 2, '1': 3, 'ö': 4 })).toBe('{"\\r":2,"1":3,"ö":4,"€":1}');
+  });
+
+  it('refuses numbers JSON cannot hold', () => {
+    expect(() => canonicalize({ a: NaN })).toThrow();
+  });
+});
+
+describe('merkle tree', () => {
+  const leaves = (count: number) => Array.from({ length: count }, (_, i) => hashLeaf(`leaf ${i}`));
 });
