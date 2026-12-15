@@ -29,3 +29,16 @@ function Score({ readiness, snapshot }: { readiness: Readiness; snapshot: Overvi
     </div>
   );
 }
+
+/** The step that shows the engine working on real data: the reader becomes the finding. */
+function LiveStep({ issueKey, status }: { issueKey: string; status: string }) {
+  return (
+    <Notice>
+      <strong>See it happen on a real ticket.</strong> Open{' '}
+      <button type="button" class="link" onClick={() => void router.open(`/browse/${issueKey}`)}>
+        {issueKey}
+      </button>
+      , which is assigned to you, and move it to “{status}”. Then open its VeriGraph panel.
+    </Notice>
+  );
+}
