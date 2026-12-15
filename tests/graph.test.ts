@@ -26,3 +26,12 @@ function replay(...responses: (GraphResponse | Error)[]) {
   };
   return { client: new GraphClient(transport, noSleep), requests };
 }
+
+describe('graph client', () => {
+  it('reads every page', async () => {
+    const { client, requests } = replay(page(['a'], 'c1'), page(['b'], 'c2'), page(['c']));
+    const result = await client.collect<{ id: string }>('f', 'q', 'x');
+    expect(result.nodes.map((node) => node.id)).toEqual(['a', 'b', 'c']);
+    expect(requests.map((variables) => variables.after)).toEqual([null, 'c1', 'c2']);
+  });
+});
