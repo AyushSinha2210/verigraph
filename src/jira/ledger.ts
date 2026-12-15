@@ -72,3 +72,21 @@ function toEntry(history: RawHistory): AnchorEntry | null {
   }
   return null;
 }
+
+export async function readAnchors(jira: Jira, ledger: Ledger): Promise<AnchorEntry[]> {
+  const entries: AnchorEntry[] = [];
+  let startAt = 0;
+  for (;;) {
+    const page = await jira.request<{ values: RawHistory[]; isLast: boolean }>(
+      'GET',
+      `/rest/api/3/issue/${ledger.issueId}/changelog?startAt=${startAt}&maxResults=100`
+    );
+    for (const history of page.values) {
+      const entry = toEntry(history);
+      if (entry) entries.push(entry);
+    }
+    if (page.isLast || page.values.length === 0) break;
+    startAt += page.values.length;
+  }
+  return entries.sort((a, b) => compareHistoryIds(a.historyId, b.historyId));
+}
