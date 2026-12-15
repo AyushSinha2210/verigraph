@@ -48,3 +48,20 @@ async function fetchDeployments(graph: GraphClient, cloudId: string, issueId: st
     value: nodes.map((deployment) => deployment.id)
   };
 }
+
+async function fetchCustody(graph: GraphClient, pageAri: string, people: Pseudonymiser): Promise<FactRecord> {
+  const owners = await graph.collect<UserNode>(QUERIES.policyOwners.field, QUERIES.policyOwners.query, pageAri);
+  const contributors = await graph.collect<UserNode>(
+    QUERIES.policyContributors.field,
+    QUERIES.policyContributors.query,
+    pageAri
+  );
+  const toPseudonyms = (nodes: UserNode[]) =>
+    nodes.flatMap((user) => (user.accountId ? [people.of(user.accountId)] : []));
+  const value: PolicyCustody = {
+    owners: toPseudonyms(owners.nodes),
+    contributors: toPseudonyms(contributors.nodes)
+  };
+  // Ownership decides the check. Contributors only add context, so their status is not reported.
+  return { subjectKey: subject.page(pageAri), factType: 'policy_custody', status: owners.status, value };
+}
