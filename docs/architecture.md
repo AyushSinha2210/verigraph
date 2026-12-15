@@ -23,3 +23,11 @@ flowchart TB
   WF["Workflow validator"] -- "reads" --> ISSUE
   ENG -- "snapshot hash" --> LED["Audit Ledger issue history"]
 ```
+
+## From an issue to a result
+
+1. The Jira client reads issues and their changelogs in bulk.
+2. The extractor finds the approval in force, rebuilds who was assigned at that moment and replaces every account ID with a pseudonym. Fixtures enter here too, in the same shape as Jira's data.
+3. Approvals are stored as edges from implementer to approver. The database groups them, and the ring search looks for reciprocal pairs, cycles of three and concentration.
+4. Each control runs its checks. The worst check decides the result.
+5. A result is written only if the hash of its inputs changed. The gate property is written only if it differs from what the issue holds.
