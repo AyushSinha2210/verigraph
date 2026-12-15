@@ -19,3 +19,12 @@ VeriGraph reads who approved each change from Jira's own history. It finds self-
 3. **Hand over evidence that stands on its own.** Auditors verify every result and re-draw every sample without access to your site.
 
 ## Privacy and security
+
+| Question | Answer |
+| --- | --- |
+| Does the app store personal data? | Yes: Atlassian account IDs, to name people in results |
+| Where is it stored? | In Forge SQL and Forge storage, on Atlassian infrastructure |
+| Does data leave Atlassian? | No. The app makes no external requests. An audit pack leaves only when a person downloads it, and it contains pseudonyms |
+| How are closed accounts handled? | Accounts are reported to Atlassian every seven days. The account ID of a closed account is deleted |
+| What can the app change in Jira? | It creates demo, ledger and remediation issues, writes its own issue property and its own custom field, and deletes demo issues on request |
+| Are comments or descriptions stored? | No. The app only records whether a description exists |
