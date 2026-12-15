@@ -119,3 +119,10 @@ function policyCustody({ evidence, policy }: CheckInput): Outcome {
   if (owners.includes(implementer)) return outcome('FAIL', 'implementer_owns_policy', { implementer });
   return contributors.includes(implementer) ? { ...pass, detail: { editedBy: implementer } } : pass;
 }
+
+function evidenceGates({ control, evidence }: CheckInput): Outcome {
+  const missing = control.evidenceGates.filter((gate) => !evidence.gates[gate]);
+  return missing.length > 0 ? outcome('FAIL', 'missing_evidence', { missing }) : pass;
+}
+
+const DAY = 86_400_000;
