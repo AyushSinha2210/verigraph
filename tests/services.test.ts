@@ -423,4 +423,53 @@ describe('audit samples', () => {
   beforeEach(async () => {
     await seedDemo(ctx, PROJECT, 'acc-me');
   });
+
+  it('commits first and reveals from the next ledger entry', async () => {
+    const committed = await commitSample(ctx, PROJECT, request);
+    expect(committed).toMatchObject({ seed: null, selectedKeys: [] });
+    const revealed = await revealSample(ctx, PROJECT, committed.id);
+    expect(revealed.selectedKeys).toHaveLength(3);
+    const anchors = await readAnchors(ctx.jira, (await getLedger(ctx.db, PROJECT))!);
+    const next = anchors[anchors.findIndex((entry) => entry.historyId === committed.commitHistoryId) + 1]!;
+    expect(revealed.seed).toBe(`${next.historyId}:${next.createdAt}`);
+  });
+
+  it('keeps the first seed when later anchors exist', async () => {
+    const { id } = await commitSample(ctx, PROJECT, request);
+    await anchorProject(ctx, PROJECT);
+    await anchorProject(ctx, PROJECT);
+    const revealed = await revealSample(ctx, PROJECT, id);
+    expect(await revealSample(ctx, PROJECT, id)).toEqual(revealed);
+    expect((await verifyProject(ctx, PROJECT)).ok).toBe(true);
+  });
+
+  it('draws at once with an auditor seed and commits to that seed', async () => {
+    const sample = await commitSample(ctx, PROJECT, { ...request, auditorSeed: 'dice-4-6-1-3' });
+    expect(sample.selectedKeys).toHaveLength(3);
+    const pack = await buildPack(ctx, PROJECT);
+    expect(verifyPack(pack).ok).toBe(true);
+    pack.samples[0]!.seed = 'another-seed';
+    expect(verifyPack(pack).ok).toBe(false);
+  });
+
+  it('exposes a population that was changed afterwards', async () => {
+    const { id } = await commitSample(ctx, PROJECT, request);
+    await revealSample(ctx, PROJECT, id);
+    const pack = await buildPack(ctx, PROJECT);
+    pack.samples[0]!.population.issueKeys.pop();
+    expect(verifyPack(pack).checks.at(-1)).toMatchObject({ id: 'samples', ok: false });
+  });
+
+  it('keeps abandoned commitments visible', async () => {
+    await commitSample(ctx, PROJECT, request);
+    await commitSample(ctx, PROJECT, { ...request, size: 2 });
+    expect(await listSamples(ctx.db, PROJECT)).toHaveLength(2);
+  });
+
+  it('explains requests it cannot use', async () => {
+    await expect(commitSample(ctx, PROJECT, { ...request, size: 0 })).rejects.toThrow('sample size');
+    await expect(commitSample(ctx, PROJECT, { ...request, to: request.from })).rejects.toThrow('start date');
+    await expect(commitSample(ctx, PROJECT, { ...request, auditorSeed: 'short' })).rejects.toThrow('auditor seed');
+    await expect(commitSample(ctx, PROJECT, { ...request, to: request.from + 1 })).rejects.toThrow('No approved');
+  });
 });
