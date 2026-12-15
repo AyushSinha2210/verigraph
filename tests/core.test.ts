@@ -65,4 +65,31 @@ describe('canonical JSON', () => {
 
 describe('merkle tree', () => {
   const leaves = (count: number) => Array.from({ length: count }, (_, i) => hashLeaf(`leaf ${i}`));
+
+  it('proves every leaf in trees of 1 to 17 leaves', () => {
+    for (let count = 1; count <= 17; count++) {
+      const hashes = leaves(count);
+      const root = merkleRoot(hashes);
+      hashes.forEach((hash, i) => expect(verifyProof(hash, merkleProof(hashes, i), root)).toBe(true));
+    }
+  });
+
+  it('rejects a proof for another leaf', () => {
+    const hashes = leaves(5);
+    expect(verifyProof(hashes[1]!, merkleProof(hashes, 0), merkleRoot(hashes))).toBe(false);
+  });
+
+  it('gives different roots when the last leaf is repeated', () => {
+    const hashes = leaves(3);
+    expect(merkleRoot(hashes)).not.toBe(merkleRoot([...hashes, hashes[2]!]));
+  });
+
+  it('depends on leaf order', () => {
+    const [a, b] = leaves(2) as [string, string];
+    expect(merkleRoot([a, b])).not.toBe(merkleRoot([b, a]));
+  });
+
+  it('refuses an index outside the tree', () => {
+    expect(() => merkleProof(leaves(2), 2)).toThrow(RangeError);
+  });
 });
