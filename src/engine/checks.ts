@@ -46,3 +46,24 @@ function missingParty(evidence: Evidence): Outcome | null {
   }
   return implementerOf(evidence) ? null : outcome('UNVERIFIED', 'no_implementer');
 }
+
+/** I1: the human who approved is neither the assignee nor a pull request author. */
+function distinctHumanActor({ evidence, facts }: CheckInput): Outcome {
+  const missing = missingParty(evidence);
+  if (missing) return missing;
+  const { approverPs, source } = evidence.approval!;
+  const people = { approver: approverPs, implementer: implementerOf(evidence)!, source };
+
+  if (approverPs === evidence.implementerAtApprovalPs || approverPs === evidence.implementerPs) {
+    return outcome('FAIL', 'approver_is_implementer', people);
+  }
+  if (facts.pullRequests.value?.some((pr) => pr.authorPs === approverPs)) {
+    return outcome('FAIL', 'approver_is_pr_author', people);
+  }
+  // Handing a ticket over right before approving it is a known way around a plain assignee check.
+  if (evidence.priorAssigneePs.includes(approverPs)) return outcome('UNVERIFIED', 'approver_was_assignee', people);
+  if (evidence.implementerAtApprovalPs !== evidence.implementerPs) {
+    return outcome('DRIFT', 'implementer_changed', people);
+  }
+  return { ...pass, detail: people };
+}
