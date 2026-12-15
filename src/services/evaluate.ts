@@ -20,3 +20,34 @@ import { type Fixture, fixtureFacts } from '../packs/demo';
 import type { Ctx } from './context';
 
 const DAY = 86_400_000;
+
+interface Subject {
+  bundle: IssueBundle;
+  evidence: Evidence;
+  fixture: Fixture | null;
+  facts: GraphFacts;
+  deploymentIds: string[];
+}
+
+export interface EvaluatedIssue {
+  evidence: Evidence;
+  evaluations: Evaluation[];
+  gate: GateValue;
+}
+
+export interface BatchResult {
+  issues: EvaluatedIssue[];
+  /** Other changes whose I4 result may have flipped because of this batch. */
+  affectedKeys: string[];
+  written: number;
+}
+
+/** A fixture keeps its real issue's key and type but takes its people and history from the demo data. */
+function applyFixture(bundle: IssueBundle, fixture: Fixture, approvedStatus: string): IssueBundle {
+  const { issue } = bundle;
+  const status = { name: approvedStatus, statusCategory: { key: 'indeterminate' } };
+  return {
+    issue: { ...issue, fields: { ...issue.fields, ...fixture.fields, status } },
+    histories: fixture.histories
+  };
+}
