@@ -22,4 +22,19 @@ describe('approval graph drawing', () => {
       expect(y).toBeLessThan(420);
     }
   });
+
+  it('keeps the two directions of a pair apart', () => {
+    const a = { x: 100, y: 100 };
+    const b = { x: 300, y: 100 };
+    expect(edgePath(a, b).label.y).toBeGreaterThan(100);
+    expect(edgePath(b, a).label.y).toBeLessThan(100);
+  });
+});
+
+describe('issue panel', () => {
+  const evaluation = (controlCode: string, ...checks: CheckResult[]): Evaluation => ({
+    controlCode,
+    result: 'PASS',
+    checks
+  });
 });
