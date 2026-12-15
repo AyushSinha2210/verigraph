@@ -60,3 +60,24 @@ async function identify({ context }: ForgeRequest): Promise<Caller> {
 }
 
 type Access = 'browse' | 'admin' | 'issue';
+
+async function authorise(caller: Caller, access: Access): Promise<void> {
+  const { jira } = caller.ctx;
+  const granted =
+    access === 'issue'
+      ? caller.issue !== null && (await canBrowseIssue(jira, caller.accountId, caller.issue.id))
+      : access === 'admin'
+        ? await canAdminister(jira, caller.accountId, caller.projectId)
+        : await canBrowseProject(jira, caller.accountId, caller.projectId);
+  if (!granted) {
+    throw new ForbiddenError(
+      access === 'admin' ? 'Only project admins can do this.' : 'You do not have access to this in Jira.'
+    );
+  }
+}
+
+async function requireSettings({ ctx, projectKey }: Caller): Promise<ProjectSettings> {
+  const settings = await getSettings(ctx.db, projectKey);
+  if (!settings) throw new UserError('Set up VeriGraph on the project page first.');
+  return settings;
+}
