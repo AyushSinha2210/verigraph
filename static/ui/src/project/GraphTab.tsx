@@ -34,3 +34,26 @@ function Findings({ graph }: { graph: ApprovalGraph }) {
     </ul>
   );
 }
+
+function EraseDemo({ graph, onDone }: { graph: ApprovalGraph; onDone: () => void }) {
+  const { busy, error, run } = useAction();
+  return (
+    <Section
+      title="Erase a person"
+      hint="When someone closes their Atlassian account, VeriGraph deletes who they were and keeps the proof valid. Try it on a made-up person, then press Verify on the Evidence tab."
+    >
+      <div class="actions">
+        {Object.entries(graph.names).map(([pseudonym, name]) => (
+          <Button
+            disabled={busy !== null}
+            busy={busy === pseudonym}
+            onClick={() => run(pseudonym, () => call('eraseActor', { pseudonym }).then(onDone))}
+          >
+            Erase {name}
+          </Button>
+        ))}
+      </div>
+      {error && <Notice tone="error">{error}</Notice>}
+    </Section>
+  );
+}
