@@ -94,3 +94,64 @@ function Rules({ state, refresh }: TabProps) {
     </Section>
   );
 }
+
+function ControlCard({ row, refresh }: { row: ControlRow; refresh: () => void }) {
+  const { control, scope } = row;
+  const [form, setForm] = useState({
+    isEnabled: scope.isEnabled,
+    issueTypes: scope.issueTypes.join(', '),
+    policyPage: scope.policyPageAri ?? '',
+    reviewed: scope.policyReviewedAt === null ? '' : toDateInput(scope.policyReviewedAt)
+  });
+  const { busy, error, run } = useAction();
+  const set = (change: Partial<typeof form>) => setForm((current) => ({ ...current, ...change }));
+  const usesPolicy = control.checks.includes('I5');
+  const usesReviewDate = control.checks.includes('POLICY_AGE');
+
+  const save = async () => {
+    await call('saveScope', {
+      controlCode: control.code,
+      isEnabled: form.isEnabled,
+      issueTypes: form.issueTypes.split(',').map((name) => name.trim()).filter(Boolean),
+      policyPage: form.policyPage.trim(),
+      policyReviewedAt: fromDateInput(form.reviewed)
+    });
+    refresh();
+  };
+
+  return (
+    <details class="drawer">
+      <summary>
+        {control.code}: {control.title}
+        {!scope.isEnabled && <span class="tag">Off</span>}
+      </summary>
+      <div class="form">
+        <label class="check">
+          <input type="checkbox" checked={form.isEnabled} onChange={(event) => set({ isEnabled: event.currentTarget.checked })} />
+          Check this control
+        </label>
+        <label>
+          Issue types
+          <input type="text" placeholder="All issue types" value={form.issueTypes} onInput={(event) => set({ issueTypes: event.currentTarget.value })} />
+          <span class="hint">Separate names with commas.</span>
+        </label>
+        {usesPolicy && (
+          <label>
+            Policy page in Confluence
+            <input type="text" placeholder="Paste the page link" value={form.policyPage} onInput={(event) => set({ policyPage: event.currentTarget.value })} />
+          </label>
+        )}
+        {usesReviewDate && (
+          <label>
+            Policy last reviewed on
+            <input type="date" value={form.reviewed} onInput={(event) => set({ reviewed: event.currentTarget.value })} />
+          </label>
+        )}
+        <Button busy={busy !== null} onClick={() => run('save', save)}>
+          Save control
+        </Button>
+        {error && <Notice tone="error">{error}</Notice>}
+      </div>
+    </details>
+  );
+}
