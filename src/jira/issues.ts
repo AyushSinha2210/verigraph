@@ -120,3 +120,19 @@ export async function* scanIssues(
     nextPageToken = page.nextPageToken;
   } while (nextPageToken);
 }
+
+export function writeGate(jira: Jira, issueId: string, gate: GateValue): Promise<void> {
+  return jira.request('PUT', `/rest/api/3/issue/${encodeURIComponent(issueId)}/properties/${GATE_PROPERTY}`, gate);
+}
+
+/** Resolves a key to IDs. Jira returns the current key when an issue has moved. */
+export async function issueIdentity(
+  jira: Jira,
+  issueKey: string
+): Promise<{ id: string; projectId: string; issueKey: string }> {
+  const issue = await jira.request<{ id: string; key: string; fields: { project: { id: string } } }>(
+    'GET',
+    `/rest/api/3/issue/${encodeURIComponent(issueKey)}?fields=project`
+  );
+  return { id: issue.id, projectId: issue.fields.project.id, issueKey: issue.key };
+}
