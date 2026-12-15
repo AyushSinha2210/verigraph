@@ -83,3 +83,14 @@ export async function buildPackIndex(ctx: Ctx, projectKey: string): Promise<Audi
     samples: samples.map(({ createdAt: _createdAt, ...sample }) => sample)
   };
 }
+
+async function leavesFor(ctx: Ctx, ranges: readonly LeafRange[]): Promise<Record<string, Json>> {
+  const stored = await loadLeaves(
+    ctx.db,
+    ranges.map(([hash]) => hash)
+  );
+  return Object.fromEntries([...stored].map(([hash, json]) => [hash, JSON.parse(json) as Json]));
+}
+
+/** Keeps one page of records well under Forge's 5 MB response limit. */
+const LEAVES_PER_PAGE = 2500;
