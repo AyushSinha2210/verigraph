@@ -35,3 +35,7 @@ export function classifyFailure(response: GraphResponse): Exclude<FactStatus, 'o
   if (codes.includes(403) || /scope|forbidden|not authori[sz]ed/i.test(text)) return 'scope_missing';
   return 'error';
 }
+
+function isConsentError(error: unknown): boolean {
+  return error instanceof Error && error.name === 'NEEDS_AUTHENTICATION_ERR';
+}
