@@ -23,3 +23,29 @@ export interface PackSample {
   size: number;
   selectedKeys: string[];
 }
+
+/** Everything an auditor needs to repeat VeriGraph's checks without access to Jira. */
+export interface AuditPack {
+  format: 'verigraph-pack/1';
+  projectKey: string;
+  generatedAt: number;
+  ledgerIssueKey: string | null;
+  snapshots: PackSnapshot[];
+  /** In tree order, so the leaves of any snapshot can be rebuilt without storing a list for each. */
+  leafRanges: LeafRange[];
+  leaves: Record<string, Json>;
+  anchors: AnchorEntry[];
+  samples: PackSample[];
+}
+
+export interface PackCheck {
+  id: 'chain' | 'roots' | 'leaves' | 'anchors' | 'samples';
+  ok: boolean;
+  detail: string;
+}
+
+export function leafHashesAt(ranges: readonly LeafRange[], seq: number): string[] {
+  return ranges.filter(([, from, to]) => from <= seq && (to === null || to > seq)).map(([hash]) => hash);
+}
+
+const countOf = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`;
