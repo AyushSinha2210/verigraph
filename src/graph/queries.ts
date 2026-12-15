@@ -10,3 +10,26 @@ function curated(operation: string, field: string, argument: string, selection: 
 }`
   };
 }
+
+export const QUERIES = {
+  userTeams: curated('userTeams', 'atlassianUserInTeams', 'userId', '... on AtlassianTeam { id }'),
+  pullRequests: curated(
+    'pullRequests',
+    'jiraWorkItemLinkedExternalPullRequests',
+    'id',
+    '... on ExternalPullRequest { id author { __typename ... on AtlassianUser { accountId } } }'
+  ),
+  deployments: curated(
+    'deployments',
+    'jiraWorkItemLinkedExternalDeployments',
+    'id',
+    '... on ExternalDeployment { id }'
+  ),
+  policyOwners: curated('policyOwners', 'confluencePageOwners', 'id', '... on AtlassianUser { accountId }'),
+  policyContributors: curated(
+    'policyContributors',
+    'confluencePageContributors',
+    'id',
+    '... on AtlassianUser { accountId }'
+  )
+};
