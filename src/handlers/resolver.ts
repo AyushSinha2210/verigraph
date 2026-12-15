@@ -174,3 +174,19 @@ define('saveSettings', 'admin', async (caller, input) => {
   await startJob(caller, { type: 'scan', projectKey, anchor: false });
   return loadState(caller);
 });
+
+define('saveScope', 'admin', async (caller, input) => {
+  const { ctx, projectKey, cloudId } = caller;
+  const controls = await loadControls(ctx.db, projectKey);
+  if (!controls.some(({ control }) => control.code === input.controlCode)) throw new UserError('Unknown control.');
+  const policyPageAri = input.policyPage ? toPageAri(String(input.policyPage), cloudId) : null;
+  if (input.policyPage && !policyPageAri) throw new UserError('Paste the full link of a Confluence page.');
+  await saveScope(ctx.db, projectKey, {
+    controlCode: input.controlCode,
+    isEnabled: input.isEnabled === true,
+    issueTypes: Array.isArray(input.issueTypes) ? input.issueTypes.map(String).slice(0, 50) : [],
+    policyPageAri,
+    policyReviewedAt: Number.isFinite(input.policyReviewedAt) ? input.policyReviewedAt : null
+  });
+  return startJob(caller, { type: 'scan', projectKey, anchor: false });
+});
