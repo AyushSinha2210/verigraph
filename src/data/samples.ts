@@ -66,3 +66,19 @@ export async function listSamples(db: Db, projectKey: string): Promise<Sample[]>
     createdAt: Number(row.created_at)
   }));
 }
+
+/** Changes approved inside the date range that the control was evaluated for. */
+export async function loadPopulationKeys(
+  db: Db,
+  projectKey: string,
+  query: Omit<Population, 'issueKeys'>
+): Promise<string[]> {
+  const rows = await db.query<{ issue_key: string }>(
+    `SELECT e.issue_key FROM evaluations e
+     JOIN change_edges c ON c.project_key = e.project_key AND c.issue_key = e.issue_key
+     WHERE e.project_key = ? AND e.control_code = ? AND c.approved_at BETWEEN ? AND ? AND e.is_fixture <= ?
+     ORDER BY e.issue_key`,
+    [projectKey, query.controlCode, query.from, query.to, query.includeFixtures ? 1 : 0]
+  );
+  return rows.map((row) => row.issue_key);
+}
