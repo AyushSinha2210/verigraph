@@ -16,3 +16,14 @@ allowed-tools: get-audit-readiness evaluate-issue-compliance list-failing-contro
 Ask for the project or issue key if it is not in the request or on screen.
 
 ## Read the result
+
+| Result | Meaning |
+| --- | --- |
+| PASS | The evidence shows the control was met |
+| FAIL | The evidence shows the control was not met |
+| DRIFT | The control was met, but something changed afterwards |
+| UNVERIFIED | The evidence is missing, so nothing can be claimed |
+
+The checks and reason codes are explained in [references/checks.md](references/checks.md).
+
+## Write the answer
