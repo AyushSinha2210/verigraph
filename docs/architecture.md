@@ -69,3 +69,16 @@ The Verify button and `verify.html` run the same code from `src/core/pack.ts`.
 Samples that were committed but never revealed stay listed.
 
 ## Data
+
+| Table | Holds |
+| --- | --- |
+| `controls`, `control_scopes` | Framework packs, and where each control applies |
+| `actor_map`, `actor_tombstones` | Erasable identities, and the pseudonyms that must not be mapped again |
+| `change_edges` | One row per approved change |
+| `graph_facts` | Teamwork Graph answers with status and age |
+| `evaluations`, `leaves` | Current results, and the records behind every hash |
+| `snapshots`, `snapshot_leaves` | The chain, and the range of snapshots each record belongs to |
+| `samples`, `fixtures` | Samples, and the registry of demo tickets |
+| `project_settings`, `app_meta` | Settings, job status, locks and cached IDs |
+
+`snapshot_leaves` stores ranges, so a snapshot costs only as many rows as results changed.
