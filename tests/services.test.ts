@@ -333,4 +333,63 @@ describe('snapshots and verification', () => {
 
 describe('snapshot storage', () => {
   const rowCount = async () => (await ctx.db.query('SELECT leaf_hash FROM snapshot_leaves')).length;
+
+  it('adds rows only for results that changed', async () => {
+    const first = approvedChange('ana', 'ben');
+    await evaluate(first, approvedChange('cat', 'dan'));
+    await takeSnapshot(ctx, PROJECT);
+    expect(await rowCount()).toBe(16);
+    ctx.jira.find(first).fields.attachment = [{}];
+    await evaluate(first);
+    const changed = (await proveIssue(ctx, PROJECT, first)).pending.length;
+    await takeSnapshot(ctx, PROJECT);
+    expect(await rowCount()).toBe(16 + changed);
+  });
+
+  it('still rebuilds every earlier snapshot after issues are removed', async () => {
+    const first = approvedChange('ana', 'ben');
+    await evaluate(first, approvedChange('cat', 'dan'));
+    await anchorProject(ctx, PROJECT);
+    await forgetIssues(ctx.db, PROJECT, [first]);
+    await anchorProject(ctx, PROJECT);
+    const pack = await buildPack(ctx, PROJECT);
+    expect(leafHashesAt(pack.leafRanges, 1)).toHaveLength(16);
+    expect(leafHashesAt(pack.leafRanges, 2)).toHaveLength(8);
+    expect(verifyPack(pack).ok).toBe(true);
+  });
+
+  it('recovers from an attempt that stopped halfway', async () => {
+    await evaluate(approvedChange('ana', 'ben'));
+    await anchorProject(ctx, PROJECT);
+    await evaluate(approvedChange('cat', 'dan'));
+    const { query } = ctx.db;
+    ctx.db.query = async (sql, params) => {
+      if (sql.startsWith('INSERT INTO snapshots ')) throw new Error('connection lost');
+      return query(sql, params) as never;
+    };
+    await expect(takeSnapshot(ctx, PROJECT)).rejects.toThrow('connection lost');
+    ctx.db.query = query;
+    await anchorProject(ctx, PROJECT);
+    expect((await verifyProject(ctx, PROJECT)).ok).toBe(true);
+  });
+
+  it('takes over a lock that was left behind', async () => {
+    await evaluate(approvedChange('ana', 'ben'));
+    const lock = (age: number) =>
+      ctx.db.query('REPLACE INTO app_meta (meta_key, meta_value) VALUES (?, ?)', [`lock:${PROJECT}`, ctx.now() - age]);
+    await lock(1000);
+    await expect(takeSnapshot(ctx, PROJECT)).rejects.toThrow('Another snapshot');
+    await lock(10 * 60_000);
+    expect((await takeSnapshot(ctx, PROJECT)).seq).toBe(1);
+  });
+
+  it('pages the export without losing records', async () => {
+    await evaluate(approvedChange('ana', 'ben'));
+    await anchorProject(ctx, PROJECT);
+    const index = await buildPackIndex(ctx, PROJECT);
+    const { leaves, next } = await packLeaves(ctx, PROJECT, 0);
+    expect(next).toBeNull();
+    expect(verifyPack({ ...index, leaves }).ok).toBe(true);
+    expect((await packLeaves(ctx, PROJECT, 5)).leaves).toHaveProperty([index.leafRanges[5]![0]]);
+  });
 });
