@@ -244,3 +244,19 @@ describe('graph checks', () => {
     expect(run('I5', { policy: makePolicy({ pageAri: null }) }).reason).toBe('no_policy_mapped');
   });
 });
+
+describe('evidence and policy age', () => {
+  it('names the evidence that is missing', () => {
+    const gates = { description: true, attachment: false, linked_issue: false, fix_version: false };
+    expect(run('GATES', { evidence: makeEvidence({ gates }) })).toMatchObject({
+      verdict: 'FAIL',
+      detail: { missing: ['attachment'] }
+    });
+  });
+
+  it('drifts once the policy review is too old', () => {
+    expect(run('POLICY_AGE', { policy: makePolicy({ reviewedAt: NOW - 366 * DAY }) }).verdict).toBe('DRIFT');
+    expect(run('POLICY_AGE', { policy: makePolicy({ reviewedAt: NOW - 364 * DAY }) }).verdict).toBe('PASS');
+    expect(run('POLICY_AGE', { policy: makePolicy({ reviewedAt: null }) }).verdict).toBe('UNVERIFIED');
+  });
+});
