@@ -52,3 +52,21 @@ export function readiness(groups: readonly OutcomeGroup[]): Readiness {
 }
 
 const CHECK_ORDER: CheckId[] = ['I1', 'I2', 'I3', 'I4', 'I5', 'GATES', 'POLICY_AGE'];
+
+export function coverage(groups: readonly OutcomeGroup[]): CoverageRow[] {
+  const rows = new Map<CheckId, { counts: Counts; gaps: Map<Reason, number> }>();
+  for (const group of groups) {
+    for (const [check, verdict, reason] of group.checks) {
+      const row = rows.get(check) ?? { counts: noCounts(), gaps: new Map<Reason, number>() };
+      row.counts[verdict] += group.count;
+      if (verdict === 'UNVERIFIED' && reason) row.gaps.set(reason, (row.gaps.get(reason) ?? 0) + group.count);
+      rows.set(check, row);
+    }
+  }
+  return CHECK_ORDER.flatMap((check) => {
+    const row = rows.get(check);
+    if (!row) return [];
+    const gaps = [...row.gaps].map(([reason, count]) => ({ reason, count })).sort((a, b) => b.count - a.count);
+    return [{ check, counts: row.counts, gaps }];
+  });
+}
