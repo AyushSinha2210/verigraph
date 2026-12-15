@@ -212,4 +212,16 @@ describe('exports', () => {
     expect(csvCell(-5)).toBe('-5');
     expect(toCsv(['a', 'b'], [[1, null]])).toBe('a,b\r\n1,\r\n');
   });
+
+  it('computes the standard CRC-32 check value', () => {
+    expect(crc32(utf8('123456789'))).toBe(0xcbf43926);
+  });
+
+  it('writes a ZIP whose end record lists every file', () => {
+    const zip = createZip({ 'a.txt': 'hello', 'b/ü.txt': 'world' });
+    const view = new DataView(zip.buffer, zip.byteOffset);
+    expect(view.getUint32(0, true)).toBe(0x04034b50);
+    expect(view.getUint16(zip.length - 12, true)).toBe(2);
+    expect(view.getUint32(view.getUint32(zip.length - 6, true), true)).toBe(0x02014b50);
+  });
 });
