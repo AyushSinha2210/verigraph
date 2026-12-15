@@ -209,3 +209,18 @@ define('graph', 'browse', async (caller, input) =>
 );
 
 define('connectGraph', 'browse', async () => ({ connected: await graphAsUser.connect() }));
+
+define('enrichProject', 'browse', async (caller, input) => {
+  const { ctx, projectKey, cloudId, accountId } = caller;
+  const offset = toOffset(input?.offset);
+  const keys = await listApprovedIssues(ctx.db, projectKey, offset, MAX_ISSUES_PER_CALL);
+  if (keys.length === 0) return { next: null, fetched: 0, statuses: {} };
+  const settings = await requireSettings(caller);
+  const { enrich } = await enrichIssues(
+    ctx,
+    graphAsUser,
+    { projectKey, issueKeys: keys, cloudId, accountId },
+    settings
+  );
+  return { next: keys.length === MAX_ISSUES_PER_CALL ? offset + keys.length : null, ...enrich };
+});
