@@ -224,3 +224,14 @@ define('enrichProject', 'browse', async (caller, input) => {
   );
   return { next: keys.length === MAX_ISSUES_PER_CALL ? offset + keys.length : null, ...enrich };
 });
+
+define('anchor', 'admin', async ({ ctx, projectKey }) => {
+  await anchorProject(ctx, projectKey);
+  return null;
+});
+
+define('verify', 'browse', ({ ctx, projectKey }) => verifyProject(ctx, projectKey));
+
+define('exportIndex', 'browse', ({ ctx, projectKey }) => buildPackIndex(ctx, projectKey));
+
+define('exportLeaves', 'browse', ({ ctx, projectKey }, input) => packLeaves(ctx, projectKey, toOffset(input?.offset)));
