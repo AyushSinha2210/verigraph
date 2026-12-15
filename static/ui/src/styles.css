@@ -1,0 +1,24 @@
+/* Atlassian design tokens follow the person's Jira theme. The fallbacks serve the offline verifier. */
+:root {
+  --text: var(--ds-text, #292a2e);
+  --text-subtle: var(--ds-text-subtle, #505258);
+  --surface: var(--ds-surface, #ffffff);
+  --surface-sunken: var(--ds-surface-sunken, #f8f8f8);
+  --border: var(--ds-border, #dddee1);
+  --border-input: var(--ds-border-input, #8c8f97);
+  --link: var(--ds-link, #1868db);
+  --brand: var(--ds-background-brand-bold, #1868db);
+  --on-brand: var(--ds-text-inverse, #ffffff);
+  --focus: var(--ds-border-focused, #4688ec);
+
+  --pass: #0aac23;
+  --drift: #fbb315;
+  --concentration: #f18a59;
+  --fail: #dc3c3d;
+  --unverified: #8c8f97;
+  --edge: #8c8f97;
+
+  color: var(--text);
+  background: var(--surface);
+  font: 14px/1.45 'Atlassian Sans', ui-sans-serif, -apple-system, 'Segoe UI', Ubuntu, sans-serif;
+}
