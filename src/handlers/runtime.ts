@@ -24,3 +24,23 @@ async function loadSalt(): Promise<string> {
   }
   return (await kvs.getSecret<string>(SALT_KEY))!;
 }
+
+/** A warm Lambda can serve several sites, so the salt is cached per installation. */
+export async function createContext(installation: string | undefined): Promise<Ctx> {
+  let salt: string;
+  if (installation && cachedSalt?.installation === installation) salt = cachedSalt.salt;
+  else {
+    salt = await loadSalt();
+    if (installation) cachedSalt = { installation, salt };
+  }
+  return { db: forgeDb, jira: jiraAsApp, salt, now: Date.now };
+}
+
+/** Before the first migration the metadata table itself is missing, and that also means not ready. */
+export async function isReady(): Promise<boolean> {
+  try {
+    return (await getMeta(forgeDb, 'schema')) === SCHEMA_VERSION;
+  } catch {
+    return false;
+  }
+}
