@@ -159,3 +159,25 @@ function policyFor({ scope }: ScopedControl, item: Subject, cache: FactCache, pe
     custody: cache.get(scope.policyPageAri ? subject.page(scope.policyPageAri) : null, 'policy_custody')
   };
 }
+
+/**
+ * Covers what the result depends on and nothing else. Fetch times are left out on purpose:
+ * refreshing the same facts must not create a new record every day.
+ */
+function hashInputs(scoped: ScopedControl, item: Subject, policy: Policy, evaluation: Evaluation): string {
+  const { updatedAt: _updatedAt, ...evidence } = item.evidence;
+  const value = <T>(fact: { status: string; value: T }) => ({ status: fact.status, value: fact.value });
+  const inputs = {
+    engine: ENGINE_VERSION,
+    control: scoped.control,
+    evidence,
+    facts: {
+      pullRequests: value(item.facts.pullRequests),
+      implementerTeams: value(item.facts.implementerTeams),
+      approverTeams: value(item.facts.approverTeams)
+    },
+    policy: { pageAri: policy.pageAri, reviewedAt: policy.reviewedAt, custody: value(policy.custody) },
+    checks: evaluation.checks
+  };
+  return sha256Hex(canonicalize(inputs as unknown as Json));
+}
