@@ -81,3 +81,38 @@ async function requireSettings({ ctx, projectKey }: Caller): Promise<ProjectSett
   if (!settings) throw new UserError('Set up VeriGraph on the project page first.');
   return settings;
 }
+
+async function loadState(caller: Caller): Promise<ProjectState> {
+  const { ctx, projectKey, projectId, accountId } = caller;
+  const isAdmin = await canAdminister(ctx.jira, accountId, projectId);
+  if (!(await isReady())) {
+    await enqueue([{ type: 'migrate' }]);
+    return {
+      ready: false,
+      isAdmin,
+      projectKey,
+      settings: null,
+      liveIssueKey: null,
+      ledgerIssueKey: null,
+      job: null,
+      tampered: false
+    };
+  }
+  const [settings, seeded, ledger, job, tampered] = await Promise.all([
+    getSettings(ctx.db, projectKey),
+    listSeeded(ctx.db, projectKey),
+    getLedger(ctx.db, projectKey),
+    getJob(ctx.db, projectKey),
+    isTampered(ctx, projectKey)
+  ]);
+  return {
+    ready: true,
+    isAdmin,
+    projectKey,
+    settings,
+    liveIssueKey: seeded.find((entry) => entry.kind === 'live')?.issueKey ?? null,
+    ledgerIssueKey: ledger?.issueKey ?? null,
+    job,
+    tampered
+  };
+}
