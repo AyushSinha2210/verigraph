@@ -36,3 +36,27 @@ export function Button({ children, onClick, primary, danger, busy, disabled }: B
     </button>
   );
 }
+
+export function Notice({ tone = 'info', children }: { tone?: 'info' | 'error' | 'good'; children: ComponentChildren }) {
+  return (
+    <div class={`notice notice-${tone}`} role={tone === 'error' ? 'alert' : 'status'}>
+      {children}
+    </div>
+  );
+}
+
+export function Loading({ label }: { label: string }) {
+  return (
+    <p class="loading" role="status">
+      <span class="spinner" aria-hidden="true" />
+      {label}
+    </p>
+  );
+}
+
+interface SectionProps {
+  title: string;
+  hint?: ComponentChildren;
+  actions?: ComponentChildren;
+  children: ComponentChildren;
+}
