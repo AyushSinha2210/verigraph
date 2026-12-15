@@ -23,3 +23,20 @@ function backend(): Plugin {
     }
   };
 }
+
+export default defineConfig({
+  root: resolve(import.meta.dirname, '../static/ui'),
+  oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
+  resolve: {
+    alias: {
+      '@forge/api': shim('api'),
+      '@forge/kvs': shim('kvs'),
+      '@forge/sql': shim('sql'),
+      '@forge/events': shim('events'),
+      '@forge/resolver': shim('resolver'),
+      '@forge/bridge': shim('bridge')
+    }
+  },
+  plugins: [backend()],
+  server: { port: 5199, strictPort: true, host: '127.0.0.1' }
+});
