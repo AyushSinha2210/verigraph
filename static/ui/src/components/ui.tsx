@@ -60,3 +60,36 @@ interface SectionProps {
   actions?: ComponentChildren;
   children: ComponentChildren;
 }
+
+export function Section({ title, hint, actions, children }: SectionProps) {
+  return (
+    <section class="section">
+      <header class="section-header">
+        <div>
+          <h2>{title}</h2>
+          {hint && <p class="hint">{hint}</p>}
+        </div>
+        {actions && <div class="actions">{actions}</div>}
+      </header>
+      {children}
+    </section>
+  );
+}
+
+/** Wraps wide tables so that they scroll on their own and the page never does. */
+export function Table({ head, children }: { head: ComponentChildren[]; children: ComponentChildren }) {
+  return (
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            {head.map((cell) => (
+              <th scope="col">{cell}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>{children}</tbody>
+      </table>
+    </div>
+  );
+}
