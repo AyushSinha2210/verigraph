@@ -33,3 +33,15 @@ export async function loadFixtures(
   );
   return new Map(rows.map((row) => [row.issue_key, JSON.parse(row.fixture_json) as Fixture]));
 }
+
+export async function listSeeded(db: Db, projectKey: string): Promise<{ issueKey: string; kind: SeededKind }[]> {
+  const rows = await db.query<{ issue_key: string; kind: SeededKind }>(
+    'SELECT issue_key, kind FROM fixtures WHERE project_key = ? ORDER BY issue_key',
+    [projectKey]
+  );
+  return rows.map((row) => ({ issueKey: row.issue_key, kind: row.kind }));
+}
+
+export async function clearFixtures(db: Db, projectKey: string): Promise<void> {
+  await db.query('DELETE FROM fixtures WHERE project_key = ?', [projectKey]);
+}
