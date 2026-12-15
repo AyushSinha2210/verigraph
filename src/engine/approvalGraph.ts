@@ -13,3 +13,20 @@ export interface GraphOptions {
   /** Below this many changes a share says nothing, so concentration is not tested. */
   minChangesForShare: number;
 }
+
+export interface RingFinding {
+  reason: Extract<Reason, 'reciprocal_approvals' | 'approval_cycle' | 'approver_concentration'>;
+  actors: Ps[];
+  share?: number;
+}
+
+export interface GraphAnalysis {
+  findings: RingFinding[];
+  flagged: Map<string, RingFinding>;
+}
+
+export function edgeId(implementerPs: Ps, approverPs: Ps): string {
+  return `${implementerPs}>${approverPs}`;
+}
+
+type Adjacency = Map<Ps, Map<Ps, number>>;
