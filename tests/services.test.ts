@@ -409,3 +409,18 @@ describe('tamper demo', () => {
     expect((await verifyProject(ctx, PROJECT)).ok).toBe(true);
   });
 });
+
+describe('audit samples', () => {
+  const request = {
+    controlCode: 'CC8.1-APPROVAL',
+    from: NOW - 60 * DAY,
+    to: NOW + DAY,
+    size: 3,
+    includeFixtures: true,
+    auditorSeed: null as string | null
+  };
+
+  beforeEach(async () => {
+    await seedDemo(ctx, PROJECT, 'acc-me');
+  });
+});
