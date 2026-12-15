@@ -42,3 +42,31 @@ function LiveStep({ issueKey, status }: { issueKey: string; status: string }) {
     </Notice>
   );
 }
+
+function Coverage({ rows }: { rows: readonly CoverageRow[] }) {
+  return (
+    <Table head={['Check', 'Results', 'Why some are unverified']}>
+      {rows.map((row) => (
+        <tr>
+          <th scope="row">{CHECK_NAMES[row.check]}</th>
+          <td>
+            <VerdictBar counts={row.counts} />
+          </td>
+          <td>
+            {row.gaps.length === 0 ? (
+              <span class="hint">Fully covered</span>
+            ) : (
+              <ul class="plain">
+                {row.gaps.slice(0, 3).map((gap) => (
+                  <li>
+                    {REASONS[gap.reason]} <span class="hint">({plural(gap.count, 'result')})</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </td>
+        </tr>
+      ))}
+    </Table>
+  );
+}
