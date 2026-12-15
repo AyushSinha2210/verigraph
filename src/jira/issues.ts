@@ -77,3 +77,21 @@ async function attachHistories(jira: Jira, issues: IssueBundle['issue'][]): Prom
   await resolveAccountTypes(jira, [...histories.values()].flat());
   return issues.map((issue) => ({ issue, histories: histories.get(issue.id) ?? [] }));
 }
+
+/** Reads named issues directly, so the result reflects a transition made a moment ago. */
+export async function fetchIssues(
+  jira: Jira,
+  issueKeys: readonly string[],
+  approverFieldId: string | null
+): Promise<IssueBundle[]> {
+  const bundles: IssueBundle[] = [];
+  for (let i = 0; i < issueKeys.length; i += PAGE) {
+    const { issues } = await jira.request<{ issues: IssueBundle['issue'][] }>('POST', '/rest/api/3/issue/bulkfetch', {
+      issueIdsOrKeys: issueKeys.slice(i, i + PAGE),
+      fields: fieldList(approverFieldId),
+      properties: [GATE_PROPERTY]
+    });
+    bundles.push(...(await attachHistories(jira, issues)));
+  }
+  return bundles;
+}
