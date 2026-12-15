@@ -90,3 +90,13 @@ export async function readAnchors(jira: Jira, ledger: Ledger): Promise<AnchorEnt
   }
   return entries.sort((a, b) => compareHistoryIds(a.historyId, b.historyId));
 }
+
+async function findEntry(jira: Jira, ledger: Ledger, text: string): Promise<AnchorEntry | null> {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 250 * attempt));
+    const entries = await readAnchors(jira, ledger);
+    const entry = entries.find((candidate) => formatAnchor(candidate.message) === text);
+    if (entry) return entry;
+  }
+  return null;
+}
