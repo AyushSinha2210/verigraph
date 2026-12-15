@@ -83,3 +83,20 @@ export async function issuesBetween(
   );
   return rows.map((row) => row.issue_key);
 }
+
+/** Real approved changes, newest first, so a partial refresh covers the most useful ones. */
+export async function listApprovedIssues(
+  db: Db,
+  projectKey: string,
+  offset: number,
+  limit: number
+): Promise<string[]> {
+  const rows = await db.query<{ issue_key: string }>(
+    `SELECT issue_key FROM change_edges
+     WHERE project_key = ? AND is_fixture = 0
+     ORDER BY approved_at DESC, issue_key
+     LIMIT ${Math.trunc(limit)} OFFSET ${Math.trunc(offset)}`,
+    [projectKey]
+  );
+  return rows.map((row) => row.issue_key);
+}
