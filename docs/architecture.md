@@ -46,3 +46,17 @@ When a new approval completes or breaks a ring, the other changes in that ring a
 The release gate opens only when I1 is PASS and no control is FAIL. Missing graph data does not close it, because many sites have none.
 
 ## Integrity
+
+| Step | Calculation |
+| --- | --- |
+| Record | RFC 8785 canonical JSON |
+| Leaf | SHA-256(0x00 ‖ record) |
+| Node | SHA-256(0x01 ‖ left ‖ right). An unpaired node moves up unchanged |
+| Snapshot | SHA-256 of previous hash, number, project, time, Merkle root and engine version, separated by line feeds |
+| Anchor | `vg1\|head\|number\|hash\|time` in the Audit Ledger issue's history |
+
+Only history entries written by an app account count as anchors. The anchor field is read-only, so people cannot write to it. If the field is not available, the anchor goes into the issue summary, which every project has.
+
+The Verify button and `verify.html` run the same code from `src/core/pack.ts`.
+
+## Sampling
