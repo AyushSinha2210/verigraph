@@ -46,3 +46,17 @@ export async function findActors(db: Db, pseudonyms: readonly string[]): Promise
     isDemo: Number(row.is_demo) === 1
   }));
 }
+
+/** Everyone whose identity is stored and must be covered by the personal data report. */
+export async function listReportableActors(
+  db: Db
+): Promise<{ pseudonym: string; accountId: string; createdAt: number }[]> {
+  const rows = await db.query<{ pseudonym: string; account_id: string; created_at: number | string }>(
+    'SELECT pseudonym, account_id, created_at FROM actor_map WHERE is_demo = 0'
+  );
+  return rows.map((row) => ({
+    pseudonym: row.pseudonym,
+    accountId: row.account_id,
+    createdAt: Number(row.created_at)
+  }));
+}
