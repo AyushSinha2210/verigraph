@@ -17,3 +17,11 @@ export interface IssueView {
   evaluations: Evaluation[];
   names: Record<string, string>;
 }
+
+/** Collects the pseudonyms a result mentions, so the panel can show names next to its reasons. */
+function peopleIn(evaluations: readonly Evaluation[]): string[] {
+  return evaluations
+    .flatMap((evaluation) => evaluation.checks)
+    .flatMap((check) => Object.values(check.detail ?? {}).flat())
+    .filter((value): value is string => typeof value === 'string' && value.startsWith('p_'));
+}
