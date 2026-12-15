@@ -24,3 +24,12 @@ async function writeRows(
     );
   }
 }
+
+export function replaceRows(db: Db, table: string, columns: readonly string[], rows: readonly SqlValue[][]) {
+  return writeRows(db, 'REPLACE', table, columns, rows);
+}
+
+/** Fails on a duplicate key, which is what protects the snapshot chain from concurrent writers. */
+export function insertRows(db: Db, table: string, columns: readonly string[], rows: readonly SqlValue[][]) {
+  return writeRows(db, 'INSERT', table, columns, rows);
+}
