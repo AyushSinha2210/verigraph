@@ -53,3 +53,11 @@ Then ask: "Run gate-check for PAY-12."
 ## Check these on your site
 
 The automated tests use a simulated Jira. Confirm these points once on a real site, because they depend on how Atlassian behaves:
+
+| Check | Expected | If not |
+| --- | --- | --- |
+| Take a snapshot and open the ledger issue's history | One entry starting with `vg1` by the VeriGraph app | VeriGraph writes to the issue summary instead. Check that the history shows that entry |
+| Try to edit **VeriGraph ledger anchor** by hand | Jira does not allow it | Report it: the anchor would not be independent |
+| Approve a ticket, open its panel, move it to Done | The validator decides without saying that the issue changed | Writing the gate property updates the issue's timestamp. Compare with `issue.properties.updated('verigraph.gate')` instead |
+| Approve a ticket with an automation rule | Unverified: an app or automation rule made the approval | Check `author.accountType` in the issue's changelog |
+| Press **Connect Teamwork Graph** | A consent screen, then a count of lookups | The site may not have Teamwork Graph |
