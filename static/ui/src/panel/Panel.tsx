@@ -9,3 +9,13 @@ import { CHECK_NAMES, explain } from '../lib/labels';
 import { ProofDrawer } from './ProofDrawer';
 
 const ORDER = { FAIL: 0, DRIFT: 1, UNVERIFIED: 2, PASS: 3 };
+
+/** Several controls share a check. People think in checks, so each one is listed once, worst first. */
+export function uniqueChecks(evaluations: readonly Evaluation[]): CheckResult[] {
+  const byCheck = new Map<string, CheckResult>();
+  for (const check of evaluations.flatMap((evaluation) => evaluation.checks)) {
+    const seen = byCheck.get(check.id);
+    if (!seen || ORDER[check.verdict] < ORDER[seen.verdict]) byCheck.set(check.id, check);
+  }
+  return [...byCheck.values()].sort((a, b) => ORDER[a.verdict] - ORDER[b.verdict]);
+}
