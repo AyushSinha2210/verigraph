@@ -38,3 +38,18 @@ export async function toIssueView(ctx: Ctx, projectKey: string, issue: Evaluated
     names: await resolveNames(ctx.jira, actors)
   };
 }
+
+/** Evaluates on open. Jira events can arrive three minutes late, and the panel should not wait for them. */
+export async function viewIssue(
+  ctx: Ctx,
+  projectKey: string,
+  issueKey: string,
+  settings: ProjectSettings
+): Promise<IssueView | { isLedger: true }> {
+  const ledger = await getLedger(ctx.db, projectKey);
+  if (ledger?.issueKey === issueKey) return { isLedger: true };
+  const { issues } = await evaluateKeys(ctx, projectKey, settings, [issueKey]);
+  const issue = issues[0];
+  if (!issue) throw new UserError('VeriGraph cannot read this issue. Check its security level.');
+  return toIssueView(ctx, projectKey, issue);
+}
