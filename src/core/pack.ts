@@ -110,3 +110,23 @@ function checkAnchors(pack: AuditPack): PackCheck {
     detail: ok ? `${anchored} of ${countOf(pack.snapshots.length, 'snapshot')} found unchanged in Jira history.` : 'No snapshot is anchored yet.'
   };
 }
+
+function sampleProblem(sample: PackSample, anchors: readonly AnchorEntry[]): string | null {
+  if (hashPopulation(sample.population) !== sample.populationHash) return 'the population changed';
+  const commit = anchors.find(
+    (entry) => entry.message.kind === 'sample' && entry.message.sampleId === sample.id
+  );
+  if (!commit || commit.historyId !== sample.commitHistoryId) return 'the commitment is not in Jira history';
+  if (commit.message.kind !== 'sample' || commit.message.populationHash !== sample.populationHash) {
+    return 'the commitment names another population';
+  }
+  if (sample.seed === null) return null;
+  if (sample.seedSource === 'auditor') {
+    if (sha256Hex(sample.seed) !== commit.message.seedCommitment) return 'the auditor seed was replaced';
+  } else {
+    const reveal = findRevealAnchor(anchors, commit.historyId);
+    if (!reveal || seedFromAnchor(reveal) !== sample.seed) return 'the seed is not the next ledger entry';
+  }
+  const expected = drawSample(sample.population.issueKeys, sample.seed, sample.size);
+  return expected.join() === sample.selectedKeys.join() ? null : 'the selected issues differ';
+}
