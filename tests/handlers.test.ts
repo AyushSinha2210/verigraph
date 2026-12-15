@@ -106,3 +106,11 @@ describe('Rovo and MCP actions', () => {
     });
   });
 });
+
+describe('triggers', () => {
+  const event = (key: string, id: string, extra = {}) => ({
+    eventType: 'avi:jira:updated:issue',
+    issue: { id, key },
+    ...extra
+  });
+});
