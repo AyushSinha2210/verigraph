@@ -19,3 +19,18 @@ export interface ProjectState {
   job: JobState | null;
   tampered: boolean;
 }
+
+export interface ScopeInput {
+  controlCode: string;
+  isEnabled: boolean;
+  issueTypes: string[];
+  /** A Confluence page link, a page ARI, or an empty string for none. */
+  policyPage: string;
+  policyReviewedAt: number | null;
+}
+
+export interface EnrichView {
+  issue: IssueView;
+  fetched: number;
+  statuses: Record<string, number>;
+}
