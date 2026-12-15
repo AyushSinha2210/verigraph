@@ -14,3 +14,15 @@ const page = (ids: string[], endCursor: string | null = null): GraphResponse => 
 });
 
 const failure = (message: string, status = 200): GraphResponse => ({ status, body: { errors: [{ message }] } });
+
+/** Replays the given responses in order and records the variables of each request. */
+function replay(...responses: (GraphResponse | Error)[]) {
+  const requests: Record<string, string | null>[] = [];
+  const transport: GraphTransport = async (_query, variables) => {
+    requests.push(variables);
+    const next = responses.shift();
+    if (!next || next instanceof Error) throw next ?? new Error('Unexpected request');
+    return next;
+  };
+  return { client: new GraphClient(transport, noSleep), requests };
+}
