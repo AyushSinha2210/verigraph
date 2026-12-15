@@ -25,3 +25,12 @@ vi.mock('@forge/events', () => ({
     }
   }
 }));
+
+const { gateCheck, getAuditReadiness, listFailingControls, drawAuditSample, evaluateIssueCompliance } = await import(
+  '../src/handlers/actions'
+);
+const { onDaily, onIssueEvent } = await import('../src/handlers/triggers');
+const { resolverHandler } = await import('../src/handlers/resolver');
+
+let ctx: TestContext;
+let allow: { browse: boolean; admin: boolean };
