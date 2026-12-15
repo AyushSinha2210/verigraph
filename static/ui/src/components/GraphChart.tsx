@@ -41,3 +41,20 @@ export function edgePath(from: Point, to: Point): { path: string; label: Point }
     label: { x: (start.x + 2 * bend.x + end.x) / 4, y: (start.y + 2 * bend.y + end.y) / 4 }
   };
 }
+
+const toneOf = (edge: GraphEdge) =>
+  edge.flag === null ? 'plain' : edge.flag === 'approver_concentration' ? 'concentration' : 'ring';
+
+const TONES = [
+  { tone: 'ring', label: 'Approval ring or trade' },
+  { tone: 'concentration', label: 'One approver signs off most changes' },
+  { tone: 'plain', label: 'No pattern found' }
+] as const;
+
+function Marker({ tone }: { tone: string }) {
+  return (
+    <marker id={`arrow-${tone}`} viewBox="0 0 8 8" refX="5" refY="4" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0 8 4 0 8Z" class={`arrow-${tone}`} />
+    </marker>
+  );
+}
