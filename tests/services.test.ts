@@ -195,4 +195,45 @@ describe('demo data', () => {
     const groups = await groupOutcomes(ctx.db, PROJECT);
     expect(groups.some((group) => group.checks.some(([, , reason]) => reason === 'non_human_actor'))).toBe(true);
   });
+
+  it('gives the same results every time it is seeded', async () => {
+    const summary = async () =>
+      (await groupOutcomes(ctx.db, PROJECT)).map((g) => `${g.controlCode} ${g.result} ${g.count}`).sort();
+    await seedDemo(ctx, PROJECT, 'acc-me');
+    const first = await summary();
+    expect(await removeDemo(ctx, PROJECT)).toBe(13);
+    expect(await summary()).toEqual([]);
+    await seedDemo(ctx, PROJECT, 'acc-me');
+    expect(await summary()).toEqual(first);
+  });
+
+  it('seeds only once', async () => {
+    const { liveIssueKey } = await seedDemo(ctx, PROJECT, 'acc-me');
+    const count = ctx.jira.issues.size;
+    expect(await seedDemo(ctx, PROJECT, 'acc-me')).toEqual({ liveIssueKey });
+    expect(ctx.jira.issues.size).toBe(count);
+  });
+
+  it('never mixes demo data into the real score', async () => {
+    await seedDemo(ctx, PROJECT, 'acc-me');
+    const overview = await loadOverview(ctx, PROJECT);
+    expect(overview.live.percent).toBeNull();
+    expect(overview.demo.percent).toBeGreaterThan(0);
+  });
+
+  it('catches the live ticket when its owner approves it', async () => {
+    const { liveIssueKey } = await seedDemo(ctx, PROJECT, 'acc-me');
+    const assignee = ctx.jira.find(liveIssueKey).fields.assignee;
+    expect(assignee).toEqual({ accountId: 'acc-me' });
+    ctx.jira.move(liveIssueKey, 'Approved', person('me'));
+    const view = await viewIssue(ctx, PROJECT, liveIssueKey, ctx.settings);
+    expect(view).toMatchObject({ isFixture: false, isLiveTicket: true, gate: { result: 'FAIL' } });
+  });
+
+  it('marks exactly the demo tickets', async () => {
+    await seedDemo(ctx, PROJECT, 'acc-me');
+    const seeded = await listSeeded(ctx.db, PROJECT);
+    expect(seeded.filter((entry) => entry.kind === 'fixture')).toHaveLength(12);
+    expect(seeded.filter((entry) => entry.kind === 'live')).toHaveLength(1);
+  });
 });
