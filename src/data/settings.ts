@@ -45,3 +45,21 @@ function clamp(value: unknown, min: number, max: number, fallback: number): numb
   const number = value === null || value === undefined || value === '' ? NaN : Number(value);
   return Number.isFinite(number) ? Math.min(max, Math.max(min, number)) : fallback;
 }
+
+/** Settings arrive from the browser, so every field is checked before it is stored. */
+export function mergeSettings(current: ProjectSettings, input: Partial<ProjectSettings>): ProjectSettings {
+  const names = Array.isArray(input.approvedStatusNames)
+    ? input.approvedStatusNames.filter((name) => typeof name === 'string' && name.trim() !== '')
+    : [];
+  const field = input.approverFieldId;
+  const fieldIsValid = field === null || (typeof field === 'string' && /^customfield_\d+$/.test(field));
+  return {
+    approvedStatusNames: names.length > 0 ? names.slice(0, 10) : current.approvedStatusNames,
+    approverFieldId: fieldIsValid ? field : current.approverFieldId,
+    windowDays: Math.round(clamp(input.windowDays, 7, 365, current.windowDays)),
+    maxApproverShare: clamp(input.maxApproverShare, 0.1, 1, current.maxApproverShare),
+    minChangesForShare: Math.round(clamp(input.minChangesForShare, 2, 100, current.minChangesForShare)),
+    tamperDemoEnabled:
+      typeof input.tamperDemoEnabled === 'boolean' ? input.tamperDemoEnabled : current.tamperDemoEnabled
+  };
+}
