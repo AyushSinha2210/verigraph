@@ -18,3 +18,27 @@ export const subject = {
   issue: (issueId: string) => `issue:${issueId}`,
   page: (ari: string) => `page:${ari}`
 };
+
+export function saveFacts(db: Db, records: readonly FactRecord[], fetchedByPs: string, now: number): Promise<void> {
+  return replaceRows(
+    db,
+    'graph_facts',
+    ['subject_key', 'fact_type', 'value_json', 'status', 'fetched_at', 'fetched_by_ps'],
+    records.map((record) => [
+      record.subjectKey,
+      record.factType,
+      JSON.stringify(record.value ?? null),
+      record.status,
+      now,
+      fetchedByPs
+    ])
+  );
+}
+
+interface FactRow {
+  subject_key: string;
+  fact_type: string;
+  value_json: string;
+  status: FactStatus;
+  fetched_at: number | string;
+}
