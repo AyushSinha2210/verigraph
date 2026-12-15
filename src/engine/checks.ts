@@ -67,3 +67,17 @@ function distinctHumanActor({ evidence, facts }: CheckInput): Outcome {
   }
   return { ...pass, detail: people };
 }
+
+/** I2: the approver did not write any linked pull request. */
+function notSelfReviewed({ evidence, facts }: CheckInput): Outcome {
+  const missing = missingParty(evidence);
+  if (missing) return missing;
+  const unavailable = unusable(facts.pullRequests, 'no_linked_prs');
+  if (unavailable) return unavailable;
+
+  const pullRequests = facts.pullRequests.value ?? [];
+  const own = pullRequests.filter((pr) => pr.authorPs === evidence.approval!.approverPs);
+  if (own.length > 0) return outcome('FAIL', 'approver_is_pr_author', { pullRequests: own.map((pr) => pr.id) });
+  if (pullRequests.some((pr) => pr.authorPs === null)) return outcome('UNVERIFIED', 'pr_author_unresolved');
+  return pass;
+}
