@@ -60,3 +60,14 @@ export async function listReportableActors(
     createdAt: Number(row.created_at)
   }));
 }
+
+export async function touchActors(db: Db, pseudonyms: readonly string[], now: number): Promise<void> {
+  await queryIn(db, 'UPDATE actor_map SET created_at = ? WHERE pseudonym IN (?*)', [now], pseudonyms);
+}
+
+/** Removes the identity and leaves a tombstone. Proofs only hold the pseudonym, so they still verify. */
+export async function eraseActor(db: Db, pseudonym: string, now: number): Promise<void> {
+  await replaceRows(db, 'actor_tombstones', ['pseudonym', 'erased_at'], [[pseudonym, now]]);
+  await db.query('DELETE FROM actor_map WHERE pseudonym = ?', [pseudonym]);
+  await db.query('DELETE FROM graph_facts WHERE subject_key = ?', [`user:${pseudonym}`]);
+}
