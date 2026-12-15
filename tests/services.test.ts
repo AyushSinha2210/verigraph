@@ -159,3 +159,21 @@ describe('graph facts', () => {
     expect((await resultOf(key, 'A.5.3-TEAMS'))?.checks[0]?.reason).toBe('graph_expired');
   });
 });
+
+describe('scanning', () => {
+  it('skips the ledger issue and forgets deleted issues', async () => {
+    const kept = approvedChange('ana', 'ben');
+    const deleted = approvedChange('cat', 'dan');
+    await scanProject(ctx, PROJECT);
+    await anchorProject(ctx, PROJECT);
+    ctx.jira.issues.delete(deleted);
+    expect((await scanProject(ctx, PROJECT)).scanned).toBe(1);
+    expect(await loadIssueLeaves(ctx.db, PROJECT, deleted)).toEqual([]);
+    expect(await loadIssueLeaves(ctx.db, PROJECT, kept)).toHaveLength(8);
+  });
+
+  it('does nothing in a project that never set VeriGraph up', async () => {
+    expect(await scanProject(ctx, 'OTHER')).toEqual({ scanned: 0, written: 0 });
+    expect(ctx.jira.calls).toEqual([]);
+  });
+});
