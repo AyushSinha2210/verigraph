@@ -115,3 +115,19 @@ async function writeField(db: Db, jira: Jira, ledger: Ledger, text: string): Pro
     throw error;
   }
 }
+
+/**
+ * Writes one anchor and returns the history entry Jira created for it.
+ * The summary is the fallback because every project has it and Jira always logs changes to it.
+ */
+export async function writeAnchor(db: Db, jira: Jira, ledger: Ledger, message: AnchorMessage): Promise<AnchorEntry> {
+  const text = formatAnchor(message);
+  if (await writeField(db, jira, ledger, text)) {
+    const entry = await findEntry(jira, ledger, text);
+    if (entry) return entry;
+  }
+  await jira.request('PUT', `/rest/api/3/issue/${ledger.issueId}`, { fields: { summary: `${SUMMARY} ${text}` } });
+  const entry = await findEntry(jira, ledger, text);
+  if (!entry) throw new Error('Jira did not record the anchor in the ledger history');
+  return entry;
+}
