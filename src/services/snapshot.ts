@@ -138,3 +138,25 @@ export interface IssueProof {
   /** Results newer than the last snapshot, which therefore have no proof yet. */
   pending: string[];
 }
+
+export async function proveIssue(ctx: Ctx, projectKey: string, issueKey: string): Promise<IssueProof> {
+  const snapshot = await latestSnapshot(ctx.db, projectKey);
+  if (!snapshot) throw new UserError('There is no snapshot yet. Take one from the VeriGraph project page.');
+  const hashes = await latestLeafHashes(ctx.db, projectKey);
+  const position = new Map(hashes.map((hash, index) => [hash, index]));
+  const proofs: LeafProof[] = [];
+  const pending: string[] = [];
+  for (const { leaf, leafHash } of await loadIssueLeaves(ctx.db, projectKey, issueKey)) {
+    const index = position.get(leafHash);
+    if (index === undefined) pending.push(leaf.controlCode);
+    else {
+      proofs.push({
+        controlCode: leaf.controlCode,
+        leafHash,
+        leaf: leaf as unknown as Json,
+        proof: merkleProof(hashes, index)
+      });
+    }
+  }
+  return { snapshot, proofs, pending };
+}
