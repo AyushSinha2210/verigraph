@@ -82,3 +82,10 @@ Samples that were committed but never revealed stay listed.
 | `project_settings`, `app_meta` | Settings, job status, locks and cached IDs |
 
 `snapshot_leaves` stores ranges, so a snapshot costs only as many rows as results changed.
+
+## Security
+
+- The app reads Jira with its own access. Every UI call and every Rovo or MCP action first checks the person's own Jira permissions, using the account ID from Forge and never one from the request.
+- Changing settings, seeding, anchoring, sampling and the tamper demo require project admin rights.
+- A fixture is recognized by the app's own registry. Setting the `verigraph.fixture` property on a real issue does nothing.
+- The app makes no requests outside Atlassian.
