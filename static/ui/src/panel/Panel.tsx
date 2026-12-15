@@ -19,3 +19,16 @@ export function uniqueChecks(evaluations: readonly Evaluation[]): CheckResult[] 
   }
   return [...byCheck.values()].sort((a, b) => ORDER[a.verdict] - ORDER[b.verdict]);
 }
+
+function Headline({ issue }: { issue: IssueView }) {
+  const open = issue.gate.result === 'PASS';
+  return (
+    <div class="headline">
+      <VerdictBadge verdict={open ? 'PASS' : 'FAIL'} />
+      <strong>
+        {open ? 'An independent person approved this change.' : `Not cleared for release: ${issue.gate.summary}.`}
+      </strong>
+      {issue.isFixture && <DemoTag />}
+    </div>
+  );
+}
