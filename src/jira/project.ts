@@ -50,3 +50,12 @@ export async function defaultIssueType(jira: Jira, projectKey: string): Promise<
   if (!type) throw new Error('This project has no issue type VeriGraph can create');
   return type.id;
 }
+
+/** Jira's rich text format for a list of plain paragraphs. */
+export function toAdf(...paragraphs: string[]) {
+  return {
+    type: 'doc',
+    version: 1,
+    content: paragraphs.map((text) => ({ type: 'paragraph', content: [{ type: 'text', text }] }))
+  };
+}
