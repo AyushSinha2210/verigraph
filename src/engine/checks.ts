@@ -26,3 +26,14 @@ const FACT_REASONS: Record<Exclude<Fact<unknown>['status'], 'ok' | 'empty'>, Rea
   rate_limited: 'graph_rate_limited',
   error: 'graph_error'
 };
+
+/** Returns why a fact cannot be used. A missing fact is never treated as a pass. */
+function unusable(fact: Fact<unknown>, whenEmpty: Reason): Outcome | null {
+  if (fact.status === 'ok') return null;
+  return outcome('UNVERIFIED', fact.status === 'empty' ? whenEmpty : FACT_REASONS[fact.status]);
+}
+
+/** The person whose work was approved, at the moment it was approved. */
+export function implementerOf(evidence: Evidence): Ps | null {
+  return evidence.implementerAtApprovalPs ?? evidence.implementerPs;
+}
