@@ -29,3 +29,19 @@ async function withoutLedger(ctx: Ctx, projectKey: string, bundles: IssueBundle[
   const ledger = await getLedger(ctx.db, projectKey);
   return bundles.filter((bundle) => bundle.issue.id !== ledger?.issueId);
 }
+
+/** Evaluates named issues, then once more any change whose approval pattern they altered. */
+export async function evaluateKeys(
+  ctx: Ctx,
+  projectKey: string,
+  settings: ProjectSettings,
+  issueKeys: readonly string[]
+): Promise<BatchResult> {
+  const bundles = await fetchIssues(ctx.jira, issueKeys, settings.approverFieldId);
+  const result = await evaluateBatch(ctx, projectKey, settings, await withoutLedger(ctx, projectKey, bundles));
+  if (result.affectedKeys.length > 0) {
+    const followUp = await fetchIssues(ctx.jira, result.affectedKeys, settings.approverFieldId);
+    await evaluateBatch(ctx, projectKey, settings, followUp);
+  }
+  return result;
+}
