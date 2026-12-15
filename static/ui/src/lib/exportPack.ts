@@ -28,3 +28,25 @@ export function packToCsv(pack: AuditPack): string {
   const header = ['issue', 'control', 'result', 'reasons', 'implementer', 'approver', 'demo_data', 'evaluated_at', 'record_hash'];
   return toCsv(header, rows);
 }
+
+const INSTRUCTIONS = `VeriGraph audit pack
+
+pack.json    Snapshots, results, ledger entries and samples
+results.csv  Results of the latest snapshot
+verify.html  Offline verifier
+
+Open verify.html in a browser and choose pack.json. The verifier makes no network requests.
+To be independent of this pack, compare the ledger entries with the history of the
+Audit Ledger issue in Jira. People appear only as pseudonyms.
+`;
+
+/** Joins the index with every page of records, because one response may not exceed 5 MB. */
+export async function loadPack(): Promise<AuditPack> {
+  const pack = await call('exportIndex');
+  for (let offset: number | null = 0; offset !== null; ) {
+    const page: { leaves: AuditPack['leaves']; next: number | null } = await call('exportLeaves', { offset });
+    Object.assign(pack.leaves, page.leaves);
+    offset = page.next;
+  }
+  return pack;
+}
