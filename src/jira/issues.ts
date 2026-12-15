@@ -67,3 +67,13 @@ async function resolveAccountTypes(jira: Jira, histories: Iterable<RawHistory>):
     }
   }
 }
+
+async function attachHistories(jira: Jira, issues: IssueBundle['issue'][]): Promise<IssueBundle[]> {
+  if (issues.length === 0) return [];
+  const histories = await fetchHistories(
+    jira,
+    issues.map((issue) => issue.id)
+  );
+  await resolveAccountTypes(jira, [...histories.values()].flat());
+  return issues.map((issue) => ({ issue, histories: histories.get(issue.id) ?? [] }));
+}
