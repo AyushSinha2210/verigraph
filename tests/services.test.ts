@@ -58,4 +58,81 @@ describe('evaluating real issues', () => {
     expect((await resultOf(key, 'CC8.1-APPROVAL'))?.result).toBe('FAIL');
     expect(gateOf(key)).toMatchObject({ result: 'FAIL', summary: 'the approver also did the work' });
   });
+
+  it('opens the gate for an independent approval with evidence attached', async () => {
+    const key = approvedChange('ana', 'ben', { attachment: [{}] });
+    await evaluate(key);
+    expect(gateOf(key).result).toBe('PASS');
+    expect(gateOf(key).issueUpdated).toBe(Date.parse(ctx.jira.find(key).fields.updated as string));
+  });
+
+  it('keeps account IDs out of stored results and out of the issue property', async () => {
+    const key = approvedChange('ana', 'ben');
+    await evaluate(key);
+    const stored = JSON.stringify([await loadIssueLeaves(ctx.db, PROJECT, key), gateOf(key)]);
+    expect(stored).not.toContain('acc-');
+  });
+
+  it('writes nothing when nothing changed', async () => {
+    const key = approvedChange('ana', 'ben');
+    expect((await evaluate(key)).written).toBe(8);
+    const gateWrites = () => ctx.jira.calls.filter((call) => call.includes('/properties/')).length;
+    const before = gateWrites();
+    ctx.jira.clock += DAY;
+    expect((await evaluate(key)).written).toBe(0);
+    expect(gateWrites()).toBe(before);
+  });
+
+  it('repairs a gate property that someone edited by hand', async () => {
+    const key = approvedChange('ana', 'ana');
+    await evaluate(key);
+    ctx.jira.find(key).properties[GATE_PROPERTY] = { ...gateOf(key), result: 'PASS' };
+    await evaluate(key);
+    expect(gateOf(key).result).toBe('FAIL');
+  });
+
+  it('looks up account types that the changelog leaves out', async () => {
+    const issue = ctx.jira.create({ assignee: person('ana') });
+    ctx.jira.move(issue.key, 'Approved', { accountId: 'acc-ben' });
+    await evaluate(issue.key);
+    expect((await resultOf(issue.key, 'CC8.1-APPROVAL'))?.result).toBe('PASS');
+  });
+
+  it('updates earlier changes when a later one completes a reciprocal pair', async () => {
+    const first = approvedChange('ana', 'ben');
+    await evaluate(first);
+    expect((await resultOf(first, 'A.5.3-RINGS'))?.result).toBe('PASS');
+    await evaluate(approvedChange('ben', 'ana'));
+    expect((await resultOf(first, 'A.5.3-RINGS'))?.result).toBe('FAIL');
+  });
+
+  it('clears the ring again when one approval is withdrawn', async () => {
+    const first = approvedChange('ana', 'ben');
+    const second = approvedChange('ben', 'ana');
+    await evaluate(first, second);
+    ctx.jira.move(second, 'To Do', person('ana'));
+    await evaluate(second);
+    expect((await resultOf(first, 'A.5.3-RINGS'))?.result).toBe('PASS');
+  });
+
+  it('ignores a forged fixture label on a real issue', async () => {
+    const key = approvedChange('ana', 'ana');
+    ctx.jira.find(key).properties['verigraph.fixture'] = { demo: true };
+    await evaluate(key);
+    expect(await resultOf(key, 'CC8.1-APPROVAL')).toMatchObject({ isFixture: false, result: 'FAIL' });
+  });
+
+  it('drops results when a control is switched off', async () => {
+    const key = approvedChange('ana', 'ben');
+    await evaluate(key);
+    await saveScope(ctx.db, PROJECT, {
+      controlCode: 'A.5.3-TEAMS',
+      isEnabled: false,
+      issueTypes: [],
+      policyPageAri: null,
+      policyReviewedAt: null
+    });
+    await evaluate(key);
+    expect(await resultOf(key, 'A.5.3-TEAMS')).toBeUndefined();
+  });
 });
