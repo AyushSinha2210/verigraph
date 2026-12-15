@@ -53,3 +53,11 @@ describe('manifest', () => {
     expect(existsSync(`${folder.dir}/references/checks.md`)).toBe(true);
   });
 });
+
+describe('workflow validator expression', () => {
+  const { expression } = modules['jira:workflowValidator'][0];
+  const updated = new Date(1000);
+  /** The expression only uses syntax that Jira expressions share with JavaScript. */
+  const validate = (gate: unknown) =>
+    new Function('issue', `return ${expression}`)({ updated, properties: { 'verigraph.gate': gate } });
+});
