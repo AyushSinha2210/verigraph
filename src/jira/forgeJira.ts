@@ -16,3 +16,31 @@ async function errorDetail(response: { text(): Promise<string> }): Promise<strin
     return '';
   }
 }
+
+function createJira(as: 'asApp' | 'asUser'): Jira {
+  return {
+    async request<T>(method: Method, path: string, body?: unknown): Promise<T> {
+      const init: { method: Method; headers: Record<string, string>; body?: string } = {
+        method,
+        headers: { Accept: 'application/json' }
+      };
+      if (body !== undefined) {
+        init.headers['Content-Type'] = 'application/json';
+        init.body = JSON.stringify(body);
+      }
+      for (let attempt = 0; ; attempt++) {
+        // Callers build paths from validated keys and encodeURIComponent, so the route is trusted here.
+        const response = await api[as]().requestJira(assumeTrustedRoute(path), init);
+        if (response.ok) {
+          const text = await response.text();
+          return (text ? JSON.parse(text) : undefined) as T;
+        }
+        const retryable = response.status === 429 || response.status === 503;
+        if (!retryable || attempt === MAX_ATTEMPTS - 1) {
+          throw new JiraError(response.status, method, path, await errorDetail(response));
+        }
+        await new Promise((resolve) => setTimeout(resolve, retryDelay(response, attempt)));
+      }
+    }
+  };
+}
