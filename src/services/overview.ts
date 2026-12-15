@@ -42,3 +42,13 @@ export interface Overview {
   coverage: { live: CoverageRow[]; demo: CoverageRow[] };
   snapshot: Snapshot | null;
 }
+
+/** Unknown results count against the score. Hiding them would overstate how ready a project is. */
+export function readiness(groups: readonly OutcomeGroup[]): Readiness {
+  const counts = noCounts();
+  for (const group of groups) counts[group.result] += group.count;
+  const total = counts.PASS + counts.FAIL + counts.DRIFT + counts.UNVERIFIED;
+  return { percent: total === 0 ? null : Math.floor((counts.PASS / total) * 100), counts };
+}
+
+const CHECK_ORDER: CheckId[] = ['I1', 'I2', 'I3', 'I4', 'I5', 'GATES', 'POLICY_AGE'];
