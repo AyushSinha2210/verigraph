@@ -94,3 +94,18 @@ async function leavesFor(ctx: Ctx, ranges: readonly LeafRange[]): Promise<Record
 
 /** Keeps one page of records well under Forge's 5 MB response limit. */
 const LEAVES_PER_PAGE = 2500;
+
+export async function packLeaves(
+  ctx: Ctx,
+  projectKey: string,
+  offset: number
+): Promise<{ leaves: Record<string, Json>; next: number | null }> {
+  const ranges = await loadLeafRanges(ctx.db, projectKey);
+  const next = offset + LEAVES_PER_PAGE;
+  return { leaves: await leavesFor(ctx, ranges.slice(offset, next)), next: next < ranges.length ? next : null };
+}
+
+export async function buildPack(ctx: Ctx, projectKey: string): Promise<AuditPack> {
+  const index = await buildPackIndex(ctx, projectKey);
+  return { ...index, leaves: await leavesFor(ctx, index.leafRanges) };
+}
