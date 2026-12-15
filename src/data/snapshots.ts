@@ -19,3 +19,28 @@ interface SnapshotRow {
   leaf_count: number | string;
   anchor_ref: string | null;
 }
+
+function toSnapshot(row: SnapshotRow): Snapshot {
+  return {
+    projectKey: row.project_key,
+    seq: Number(row.seq),
+    prevHash: row.prev_hash,
+    merkleRoot: row.merkle_root,
+    snapshotHash: row.snapshot_hash,
+    createdAt: Number(row.created_at),
+    engineVersion: row.engine_version,
+    leafCount: Number(row.leaf_count),
+    anchorRef: row.anchor_ref
+  };
+}
+
+const COLUMNS =
+  'project_key, seq, prev_hash, merkle_root, snapshot_hash, created_at, engine_version, leaf_count, anchor_ref';
+
+export async function latestSnapshot(db: Db, projectKey: string): Promise<Snapshot | null> {
+  const rows = await db.query<SnapshotRow>(
+    `SELECT ${COLUMNS} FROM snapshots WHERE project_key = ? ORDER BY seq DESC LIMIT 1`,
+    [projectKey]
+  );
+  return rows[0] ? toSnapshot(rows[0]) : null;
+}
