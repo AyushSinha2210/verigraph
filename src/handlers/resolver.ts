@@ -235,3 +235,15 @@ define('verify', 'browse', ({ ctx, projectKey }) => verifyProject(ctx, projectKe
 define('exportIndex', 'browse', ({ ctx, projectKey }) => buildPackIndex(ctx, projectKey));
 
 define('exportLeaves', 'browse', ({ ctx, projectKey }, input) => packLeaves(ctx, projectKey, toOffset(input?.offset)));
+
+define('samples', 'browse', ({ ctx, projectKey }) => listSamples(ctx.db, projectKey));
+
+define('commitSample', 'admin', ({ ctx, projectKey }, input) => commitSample(ctx, projectKey, input));
+
+define('revealSample', 'admin', ({ ctx, projectKey }, input) => revealSample(ctx, projectKey, String(input?.id)));
+
+define('tamper', 'admin', async (caller, input) => {
+  if (input?.on === true) await tamperDemo(caller.ctx, caller.projectKey, await requireSettings(caller));
+  else await undoTamper(caller.ctx, caller.projectKey);
+  return null;
+});
