@@ -15,3 +15,5 @@
 | 3:50 | Rovo: "Find separation of duties violations" | The answer cites the snapshot it came from. |
 | 4:15 | `gate-check` in an AI coding tool | The same gate, before you merge. |
 | 4:35 | The Marketplace review ticket | It runs entirely on Atlassian. |
+
+Show the demo data label whenever demo results are on screen. Keep the final cut under 5:00.
