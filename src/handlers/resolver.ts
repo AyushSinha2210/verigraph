@@ -164,3 +164,13 @@ define('setup', 'admin', async (caller, input) => {
   }
   return loadState(caller);
 });
+
+define('statuses', 'browse', ({ ctx, projectKey }) => fetchStatuses(ctx.jira, projectKey));
+
+define('saveSettings', 'admin', async (caller, input) => {
+  const { ctx, projectKey } = caller;
+  const merged = mergeSettings(await requireSettings(caller), input ?? {});
+  await saveSettings(ctx.db, projectKey, merged, ctx.now());
+  await startJob(caller, { type: 'scan', projectKey, anchor: false });
+  return loadState(caller);
+});
