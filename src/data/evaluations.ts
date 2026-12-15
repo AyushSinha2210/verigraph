@@ -198,3 +198,11 @@ export async function listFailing(db: Db, projectKey: string, limit: number): Pr
     reasons: (JSON.parse(row.checks_json) as CompactCheck[]).flatMap(([, , reason]) => (reason ? [reason] : []))
   }));
 }
+
+export async function currentProjectIssues(db: Db, projectKey: string): Promise<string[]> {
+  const rows = await db.query<{ issue_key: string }>(
+    'SELECT DISTINCT issue_key FROM evaluations WHERE project_key = ?',
+    [projectKey]
+  );
+  return rows.map((row) => row.issue_key);
+}
