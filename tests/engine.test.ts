@@ -125,3 +125,23 @@ describe('evidence extraction', () => {
     expect(extractEvidence(issue(), histories, options).approval).toBeNull();
   });
 });
+
+function run(id: CheckId, overrides: Partial<CheckInput> = {}) {
+  return CHECKS[id]({
+    control: makeControl({ evidenceGates: ['description', 'attachment'], maxPolicyAgeDays: 365 }),
+    evidence: makeEvidence(),
+    facts: makeFacts(),
+    policy: makePolicy(),
+    graph: analyzeApprovals([], { maxApproverShare: 0.6, minChangesForShare: 4 }),
+    now: NOW,
+    ...overrides
+  });
+}
+
+const missing = <T>(status: Fact<T>['status']): Fact<T> => ({ status, value: null, fetchedAt: null });
+
+describe('I1 distinct human actor', () => {
+  it('passes for an independent human', () => {
+    expect(run('I1').verdict).toBe('PASS');
+  });
+});
