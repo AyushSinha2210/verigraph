@@ -49,3 +49,18 @@ Follow [docs/setup.md](docs/setup.md). To judge or test an installed copy, follo
 | `npm test` | Tests only |
 | `npm run preview` | Local preview |
 | `npm run deploy` | Runs all checks, then `forge deploy` |
+
+| Folder | Contents |
+| --- | --- |
+| `src/core` | Hashing, Merkle tree, chain, sampling and pack verification. Shared with the browser |
+| `src/engine` | Evidence extraction, the checks, the approval graph and the release gate |
+| `src/data` | Forge SQL tables and queries |
+| `src/jira`, `src/graph` | Clients for Jira and Teamwork Graph |
+| `src/services` | Scans, snapshots, samples, demo data and privacy |
+| `src/handlers` | Entry points for the UI, events, queue, Rovo and MCP |
+| `static/ui` | Project page, issue panel and offline verifier |
+| `preview` | Local stand-ins for the Forge SDK |
+
+[docs/architecture.md](docs/architecture.md) explains how the parts work together. [docs/decisions.md](docs/decisions.md) records where the build differs from the original plan, and why.
+
+## Honest limits
