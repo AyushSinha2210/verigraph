@@ -92,3 +92,14 @@ async function openLeaves(db: Db, projectKey: string): Promise<LeafSlot[]> {
   );
   return rows.map(toSlot);
 }
+
+/** Leaf hashes of the newest snapshot, in tree order. */
+export async function latestLeafHashes(db: Db, projectKey: string): Promise<string[]> {
+  return (await openLeaves(db, projectKey)).map((slot) => slot.leafHash);
+}
+
+/** Removes what an interrupted attempt at this sequence number left behind. */
+async function rollBack(db: Db, projectKey: string, seq: number): Promise<void> {
+  await db.query('DELETE FROM snapshot_leaves WHERE project_key = ? AND from_seq = ?', [projectKey, seq]);
+  await db.query('UPDATE snapshot_leaves SET to_seq = ? WHERE project_key = ? AND to_seq = ?', [OPEN, projectKey, seq]);
+}
