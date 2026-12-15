@@ -54,3 +54,21 @@ export async function loadControls(db: Db, projectKey: string): Promise<ScopedCo
     }
   }));
 }
+
+export function saveScope(db: Db, projectKey: string, scope: ControlScope): Promise<void> {
+  return replaceRows(
+    db,
+    'control_scopes',
+    ['project_key', 'control_code', 'is_enabled', 'issue_types_json', 'policy_page_ari', 'policy_reviewed_at'],
+    [
+      [
+        projectKey,
+        scope.controlCode,
+        scope.isEnabled ? 1 : 0,
+        JSON.stringify(scope.issueTypes),
+        scope.policyPageAri,
+        scope.policyReviewedAt
+      ]
+    ]
+  );
+}
