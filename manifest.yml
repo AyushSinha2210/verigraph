@@ -14,3 +14,37 @@ app:
   #     - compliance
   #     - approvals
   #     - sod
+
+permissions:
+  scopes:
+    # Issues, changelogs, statuses and permission checks
+    - read:jira-work
+    # Gate property, demo tickets, ledger issue and remediation tickets
+    - write:jira-work
+    # Account types and display names
+    - read:jira-user
+    # Values of the app's own read-only ledger field
+    - write:app-data:jira
+    # Forge SQL and the encrypted pseudonym salt
+    - storage:app
+    # Personal Data Reporting API
+    - report:personal-data
+    # One Teamwork Graph scope per object type the five curated queries touch
+    - read:graph:user:atlassian
+    - read:graph:team:atlassian
+    - read:graph:issue:jira
+    - read:graph:page:confluence
+    - read:graph:pull-request:external
+    - read:graph:deployment:external
+
+resources:
+  - key: ui
+    path: static/ui/dist
+    entry:
+      project: project.html
+      panel: panel.html
+
+modules:
+  sql:
+    - key: main
+      engine: mysql
