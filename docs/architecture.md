@@ -60,3 +60,12 @@ Only history entries written by an app account count as anchors. The anchor fiel
 The Verify button and `verify.html` run the same code from `src/core/pack.ts`.
 
 ## Sampling
+
+1. The population is fixed: control, date range and sorted issue keys.
+2. Its hash is written to the ledger.
+3. The seed is the history ID and timestamp of the *next* ledger entry. Jira assigns both. An auditor can instead supply a seed beforehand, and its hash is part of the commitment.
+4. Issues are ranked by HMAC-SHA256(seed, issue key), and the first *n* are selected.
+
+Samples that were committed but never revealed stay listed.
+
+## Data
