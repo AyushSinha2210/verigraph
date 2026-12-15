@@ -140,3 +140,22 @@ async function affectedIssues(ctx: Ctx, projectKey: string, before: Analyses, af
   }
   return [...keys];
 }
+
+function applies({ scope }: ScopedControl, evidence: Evidence): boolean {
+  return scope.isEnabled && (scope.issueTypes.length === 0 || scope.issueTypes.includes(evidence.issueType));
+}
+
+function policyFor({ scope }: ScopedControl, item: Subject, cache: FactCache, people: Pseudonymiser): Policy {
+  if (item.fixture) {
+    return {
+      pageAri: 'demo:policy',
+      reviewedAt: item.fixture.policy.reviewedAt,
+      custody: fixtureFacts(item.fixture, (id) => people.of(id)).custody
+    };
+  }
+  return {
+    pageAri: scope.policyPageAri,
+    reviewedAt: scope.policyReviewedAt,
+    custody: cache.get(scope.policyPageAri ? subject.page(scope.policyPageAri) : null, 'policy_custody')
+  };
+}
