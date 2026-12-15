@@ -109,3 +109,32 @@ export async function buildPack(ctx: Ctx, projectKey: string): Promise<AuditPack
   const index = await buildPackIndex(ctx, projectKey);
   return { ...index, leaves: await leavesFor(ctx, index.leafRanges) };
 }
+
+/** A deleted ledger makes verification fail. Losing the outside witness must never look like success. */
+export async function verifyProject(ctx: Ctx, projectKey: string): Promise<{ ok: boolean; checks: PackCheck[] }> {
+  try {
+    return verifyPack(await buildPack(ctx, projectKey));
+  } catch (error) {
+    if (error instanceof Error && 'status' in error && error.status === 404) {
+      return {
+        ok: false,
+        checks: [{ id: 'anchors', ok: false, detail: 'The Audit Ledger issue was deleted from Jira.' }]
+      };
+    }
+    throw error;
+  }
+}
+
+export interface LeafProof {
+  controlCode: string;
+  leafHash: string;
+  leaf: Json;
+  proof: ProofStep[];
+}
+
+export interface IssueProof {
+  snapshot: Snapshot;
+  proofs: LeafProof[];
+  /** Results newer than the last snapshot, which therefore have no proof yet. */
+  pending: string[];
+}
