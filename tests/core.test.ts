@@ -190,3 +190,26 @@ describe('sampling', () => {
     expect(findRevealAnchor(entries, '30')).toBeNull();
   });
 });
+
+describe('pseudonyms', () => {
+  it('are stable for one install and differ between installs', () => {
+    const one = new Pseudonymiser('a'.repeat(32));
+    const two = new Pseudonymiser('b'.repeat(32));
+    expect(one.of('acc')).toBe(one.of('acc'));
+    expect(one.of('acc')).not.toBe(two.of('acc'));
+    expect(one.seen()).toHaveLength(1);
+  });
+
+  it('refuse a weak salt', () => {
+    expect(() => new Pseudonymiser('short')).toThrow();
+  });
+});
+
+describe('exports', () => {
+  it('stops spreadsheet formulas and quotes separators', () => {
+    expect(csvCell('=1+1')).toBe("'=1+1");
+    expect(csvCell('a,"b"')).toBe('"a,""b"""');
+    expect(csvCell(-5)).toBe('-5');
+    expect(toCsv(['a', 'b'], [[1, null]])).toBe('a,b\r\n1,\r\n');
+  });
+});
