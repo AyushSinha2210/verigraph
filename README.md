@@ -19,3 +19,9 @@ It also checks that required evidence is attached and that the policy was review
 Every result is PASS, FAIL, DRIFT or UNVERIFIED, with a reason. Missing evidence is never counted as a pass. Approvals made by apps or automation rules never pass either.
 
 ## Why an auditor can trust it
+
+- **Tamper-evident:** each result is a leaf in a Merkle tree, and each snapshot is linked to the one before it.
+- **Witnessed by Jira:** the hash of each snapshot is written to an Audit Ledger issue, where Jira's own history records it.
+- **Samples nobody can steer:** the list of changes is fixed and recorded first. Jira's next history entry then decides the seed.
+- **Checkable offline:** the audit pack contains `verify.html`, which repeats every calculation without a network connection.
+- **Erasable:** hashes contain pseudonyms. When someone closes their account, their identity is deleted and every proof still verifies.
