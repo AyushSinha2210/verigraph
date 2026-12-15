@@ -175,3 +175,26 @@ export interface FailingIssue {
   isFixture: boolean;
   reasons: Reason[];
 }
+
+export async function listFailing(db: Db, projectKey: string, limit: number): Promise<FailingIssue[]> {
+  const rows = await db.query<{
+    issue_key: string;
+    control_code: string;
+    result: Verdict;
+    is_fixture: number;
+    checks_json: string;
+  }>(
+    `SELECT issue_key, control_code, result, is_fixture, checks_json FROM evaluations
+     WHERE project_key = ? AND result IN ('FAIL', 'DRIFT')
+     ORDER BY is_fixture, issue_key, control_code
+     LIMIT ${Math.trunc(limit)}`,
+    [projectKey]
+  );
+  return rows.map((row) => ({
+    issueKey: row.issue_key,
+    controlCode: row.control_code,
+    result: row.result,
+    isFixture: Number(row.is_fixture) === 1,
+    reasons: (JSON.parse(row.checks_json) as CompactCheck[]).flatMap(([, , reason]) => (reason ? [reason] : []))
+  }));
+}
