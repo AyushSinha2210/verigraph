@@ -34,3 +34,29 @@ interface Caller {
   projectId: string;
   issue: { id: string; key: string } | null;
 }
+
+interface ForgeRequest {
+  payload?: unknown;
+  context: {
+    accountId?: string;
+    cloudId?: string;
+    installContext?: string;
+    extension?: { project?: { id: string; key: string }; issue?: { id: string; key: string } };
+  };
+}
+
+async function identify({ context }: ForgeRequest): Promise<Caller> {
+  const { accountId, cloudId, extension } = context;
+  const project = extension?.project;
+  if (!accountId || !cloudId || !project) throw new ForbiddenError('Sign in to Jira to use VeriGraph.');
+  return {
+    ctx: await createContext(context.installContext ?? cloudId),
+    accountId,
+    cloudId,
+    projectKey: assertProjectKey(project.key),
+    projectId: project.id,
+    issue: extension?.issue ?? null
+  };
+}
+
+type Access = 'browse' | 'admin' | 'issue';
