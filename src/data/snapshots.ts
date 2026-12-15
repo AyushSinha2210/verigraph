@@ -151,3 +151,14 @@ export async function insertSnapshot(db: Db, snapshot: Snapshot, leaves: readonl
     ]
   ]);
 }
+
+export async function setAnchorRef(db: Db, projectKey: string, seq: number, anchorRef: string): Promise<void> {
+  await db.query('UPDATE snapshots SET anchor_ref = ? WHERE project_key = ? AND seq = ?', [
+    anchorRef,
+    projectKey,
+    seq
+  ]);
+}
+
+/** Reads in pages because one response may not exceed 4 MiB. */
+const PAGE = 10_000;
