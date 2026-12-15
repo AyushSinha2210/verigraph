@@ -45,3 +45,17 @@ export async function evaluateKeys(
   }
   return result;
 }
+
+/** Everything is read before anything is judged, so early pages see approvals found on later ones. */
+export async function scanProject(ctx: Ctx, projectKey: string): Promise<{ scanned: number; written: number }> {
+  const settings = await getSettings(ctx.db, projectKey);
+  if (!settings) return { scanned: 0, written: 0 };
+  const bundles: IssueBundle[] = [];
+  for await (const page of scanIssues(ctx.jira, projectKey, settings.windowDays, settings.approverFieldId)) {
+    bundles.push(...page);
+  }
+  const changes = await withoutLedger(ctx, projectKey, bundles);
+  const { written } = await evaluateBatch(ctx, projectKey, settings, changes);
+  await removeDeleted(ctx, projectKey, new Set(changes.map((bundle) => bundle.issue.key)), settings);
+  return { scanned: changes.length, written };
+}
