@@ -13,3 +13,26 @@ export function VerdictBadge({ verdict }: { verdict: Verdict }) {
     </span>
   );
 }
+
+export function DemoTag() {
+  return <span class="tag">Demo data</span>;
+}
+
+interface ButtonProps {
+  children: ComponentChildren;
+  onClick: () => void;
+  primary?: boolean;
+  danger?: boolean;
+  busy?: boolean;
+  disabled?: boolean;
+}
+
+export function Button({ children, onClick, primary, danger, busy, disabled }: ButtonProps) {
+  const kind = primary ? 'button-primary' : danger ? 'button-danger' : '';
+  return (
+    <button type="button" class={`button ${kind}`} onClick={onClick} disabled={busy || disabled} aria-busy={busy}>
+      {busy && <span class="spinner" aria-hidden="true" />}
+      {children}
+    </button>
+  );
+}
