@@ -73,3 +73,5 @@ function Verifier() {
     </main>
   );
 }
+
+render(<Verifier />, document.getElementById('app')!);
