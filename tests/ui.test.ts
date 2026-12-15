@@ -10,3 +10,16 @@ const { fromDateInput, nameOf, plural, toDateInput } = await import('../static/u
 const { explain } = await import('../static/ui/src/lib/labels');
 const { parsePack } = await import('../static/ui/src/lib/parsePack');
 const { uniqueChecks } = await import('../static/ui/src/panel/Panel');
+
+describe('approval graph drawing', () => {
+  it('gives every person a separate place inside the drawing', () => {
+    const points = [...layout(Array.from({ length: 12 }, (_, i) => `p${i}`)).values()];
+    expect(new Set(points.map(({ x, y }) => `${x.toFixed(1)},${y.toFixed(1)}`)).size).toBe(12);
+    for (const { x, y } of points) {
+      expect(x).toBeGreaterThan(100);
+      expect(x).toBeLessThan(620);
+      expect(y).toBeGreaterThan(20);
+      expect(y).toBeLessThan(420);
+    }
+  });
+});
