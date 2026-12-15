@@ -559,3 +559,59 @@ tbody th {
   font: inherit;
   font-weight: 400;
 }
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+fieldset {
+  display: grid;
+  gap: 6px;
+  border: 0;
+}
+
+legend {
+  padding: 0 0 4px;
+  font-weight: 500;
+}
+
+.samples {
+  display: grid;
+  gap: 16px;
+}
+
+.sample {
+  display: grid;
+  gap: 8px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.sample header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 16px;
+}
+
+dt {
+  color: var(--text-subtle);
+}
+
+dd {
+  margin: 0;
+}
+
+.headline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+}
