@@ -94,3 +94,22 @@ function action(scope: 'project' | 'issue', handle: Handler) {
     }
   };
 }
+
+export const getAuditReadiness = action('project', async (ctx, projectKey) => {
+  const { live, demo, controls, coverage } = await loadOverview(ctx, projectKey);
+  const gaps = coverage.live.flatMap((row) => row.gaps.map((gap) => gap.reason));
+  return {
+    ...(await envelope(ctx, projectKey, false, gaps)),
+    projectKey,
+    readinessPercent: live.percent,
+    results: live.counts,
+    demoData: { readinessPercent: demo.percent, results: demo.counts },
+    controls: controls.map((row) => ({ code: row.control.code, title: row.control.title, results: row.live }))
+  };
+});
+
+async function issueLeaves(ctx: Ctx, issueKey: string) {
+  const leaves = (await loadIssueLeaves(ctx.db, projectOf(issueKey), issueKey)).map(({ leaf }) => leaf);
+  if (leaves.length === 0) throw new UserError('VeriGraph has not checked this issue yet. Open its VeriGraph panel.');
+  return leaves;
+}
