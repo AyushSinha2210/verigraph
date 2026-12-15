@@ -18,3 +18,17 @@ export function sortKeys(keys: readonly string[]): string[] {
 export function hashPopulation(population: Population): string {
   return sha256Hex(canonicalize({ ...population, issueKeys: sortKeys(population.issueKeys) }));
 }
+
+/** Ranks every issue by HMAC-SHA256(seed, issue key) and keeps the first `size`. */
+export function drawSample(issueKeys: readonly string[], seed: string, size: number): string[] {
+  return sortKeys(issueKeys)
+    .map((key) => ({ key, rank: hmacHex(seed, key) }))
+    .sort((a, b) => (a.rank < b.rank ? -1 : a.rank > b.rank ? 1 : 0))
+    .slice(0, size)
+    .map((entry) => entry.key);
+}
+
+/** Jira assigns both values when the anchor is written, so nobody can choose them in advance. */
+export function seedFromAnchor(entry: Pick<AnchorEntry, 'historyId' | 'createdAt'>): string {
+  return `${entry.historyId}:${entry.createdAt}`;
+}
