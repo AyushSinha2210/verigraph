@@ -80,3 +80,39 @@ export interface Evidence {
   gates: Record<EvidenceGate, boolean>;
   isFixture: boolean;
 }
+
+export interface GraphFacts {
+  pullRequests: Fact<PullRequest[]>;
+  implementerTeams: Fact<string[]>;
+  approverTeams: Fact<string[]>;
+}
+
+export interface Policy {
+  pageAri: string | null;
+  reviewedAt: number | null;
+  custody: Fact<PolicyCustody>;
+}
+
+export interface Control {
+  code: string;
+  framework: string;
+  clause: string;
+  title: string;
+  checks: CheckId[];
+  evidenceGates: EvidenceGate[];
+  maxPolicyAgeDays: number | null;
+}
+
+export interface CheckResult {
+  id: CheckId;
+  verdict: Verdict;
+  reason: Reason | null;
+  /** Extra facts for the reader. Any people in here are pseudonyms. */
+  detail?: Record<string, string | number | string[]>;
+}
+
+export interface Evaluation {
+  controlCode: string;
+  result: Verdict;
+  checks: CheckResult[];
+}
