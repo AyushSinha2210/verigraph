@@ -258,4 +258,75 @@ describe('snapshots and verification', () => {
     expect((await latestSnapshot(ctx.db, PROJECT))?.anchorRef).toBe(snapshot.anchorRef);
     expect((await verifyProject(ctx, PROJECT)).ok).toBe(true);
   });
+
+  it('adds a snapshot only when results changed but always adds a ledger entry', async () => {
+    await evaluate(approvedChange('ana', 'ben'));
+    await anchorProject(ctx, PROJECT);
+    await anchorProject(ctx, PROJECT);
+    expect(await listSnapshots(ctx.db, PROJECT)).toHaveLength(1);
+    const ledger = (await getLedger(ctx.db, PROJECT))!;
+    expect(await readAnchors(ctx.jira, ledger)).toHaveLength(2);
+    await evaluate(approvedChange('cat', 'dan'));
+    await anchorProject(ctx, PROJECT);
+    expect(await listSnapshots(ctx.db, PROJECT)).toHaveLength(2);
+    expect((await verifyProject(ctx, PROJECT)).ok).toBe(true);
+  });
+
+  it('lets only one of two writers take a sequence number', async () => {
+    await evaluate(approvedChange('ana', 'ben'));
+    const results = await Promise.allSettled([takeSnapshot(ctx, PROJECT), takeSnapshot(ctx, PROJECT)]);
+    expect(results.map((result) => result.status).sort()).toEqual(['fulfilled', 'rejected']);
+    expect(await listSnapshots(ctx.db, PROJECT)).toHaveLength(1);
+  });
+
+  it('falls back to the ledger summary when the custom field is unavailable', async () => {
+    ctx.jira.ledgerFieldWorks = false;
+    await evaluate(approvedChange('ana', 'ben'));
+    await anchorProject(ctx, PROJECT);
+    expect(ctx.jira.calls).not.toContain('PUT /rest/api/3/app/field/customfield_1/value');
+    expect((await verifyProject(ctx, PROJECT)).ok).toBe(true);
+  });
+
+  it('ignores anchors typed by a person', async () => {
+    await evaluate(approvedChange('ana', 'ben'));
+    await anchorProject(ctx, PROJECT);
+    const ledger = (await getLedger(ctx.db, PROJECT))!;
+    const fake = `vg1|head|1|${'0'.repeat(64)}|1`;
+    ctx.jira.record(ledger.issueKey, person('mallory'), [{ field: 'summary', fromString: '', toString: fake }]);
+    expect(await readAnchors(ctx.jira, ledger)).toHaveLength(1);
+  });
+
+  it('catches a chain that was rewritten in the database', async () => {
+    await evaluate(approvedChange('ana', 'ana'));
+    await anchorProject(ctx, PROJECT);
+    await ctx.db.query('UPDATE snapshots SET snapshot_hash = ? WHERE seq = 1', ['f'.repeat(64)]);
+    const { ok, checks } = await verifyProject(ctx, PROJECT);
+    expect(ok).toBe(false);
+    expect(checks.filter((check) => !check.ok).map((check) => check.id)).toEqual(['chain', 'anchors']);
+  });
+
+  it('fails when the ledger issue was deleted', async () => {
+    await evaluate(approvedChange('ana', 'ben'));
+    await anchorProject(ctx, PROJECT);
+    ctx.jira.issues.delete((await getLedger(ctx.db, PROJECT))!.issueKey);
+    expect((await verifyProject(ctx, PROJECT)).ok).toBe(false);
+  });
+
+  it('does not call an unanchored chain verified', async () => {
+    await evaluate(approvedChange('ana', 'ben'));
+    await takeSnapshot(ctx, PROJECT);
+    expect((await verifyProject(ctx, PROJECT)).ok).toBe(false);
+  });
+
+  it('proves each result of an issue and reports newer ones as pending', async () => {
+    const key = approvedChange('ana', 'ben');
+    await evaluate(key);
+    await anchorProject(ctx, PROJECT);
+    expect(await proveIssue(ctx, PROJECT, key)).toMatchObject({ pending: [] });
+    ctx.jira.assign(key, person('ben'), person('ana'));
+    await evaluate(key);
+    const { proofs, pending } = await proveIssue(ctx, PROJECT, key);
+    expect(pending).toContain('CC8.1-APPROVAL');
+    expect(proofs.length + pending.length).toBe(8);
+  });
 });
