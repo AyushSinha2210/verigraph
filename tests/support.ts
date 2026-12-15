@@ -33,3 +33,23 @@ export async function createDb(): Promise<Db> {
 
 export const person = (name: string): RawUser => ({ accountId: `acc-${name}`, accountType: 'atlassian' });
 export const APP: RawUser = { accountId: 'acc-app', accountType: 'app' };
+
+const PROJECT_STATUSES = [
+  {
+    subtask: false,
+    statuses: [
+      { name: 'To Do', statusCategory: { key: 'new' } },
+      { name: 'In Review', statusCategory: { key: 'indeterminate' } },
+      { name: 'Approved', statusCategory: { key: 'indeterminate' } },
+      { name: 'Done', statusCategory: { key: 'done' } }
+    ]
+  }
+];
+
+interface FakeIssue {
+  id: string;
+  key: string;
+  fields: Record<string, unknown>;
+  properties: Record<string, unknown>;
+  histories: RawHistory[];
+}
