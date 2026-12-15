@@ -37,4 +37,24 @@ describe('issue panel', () => {
     result: 'PASS',
     checks
   });
+
+  it('lists a shared check once, with the worst result first', () => {
+    const checks = uniqueChecks([
+      evaluation('A', { id: 'GATES', verdict: 'PASS', reason: null }, { id: 'I1', verdict: 'PASS', reason: null }),
+      evaluation('B', { id: 'GATES', verdict: 'FAIL', reason: 'missing_evidence' })
+    ]);
+    expect(checks.map((check) => `${check.id} ${check.verdict}`)).toEqual(['GATES FAIL', 'I1 PASS']);
+  });
+});
+
+describe('wording', () => {
+  it('puts names into reasons and shows erased people by pseudonym', () => {
+    const check: CheckResult = {
+      id: 'I4',
+      verdict: 'FAIL',
+      reason: 'reciprocal_approvals',
+      detail: { actors: ['p_aaaaaaaa', 'p_bbbbbbbb'] }
+    };
+    expect(explain(check, { p_aaaaaaaa: 'Ana' })).toBe('Ana and Erased person bbbbbb approve each other’s changes.');
+  });
 });
