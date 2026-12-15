@@ -22,3 +22,20 @@ interface IssueEvent {
   selfGenerated?: boolean;
   issue: { id: string; key: string };
 }
+
+/** Runs for every issue on the site, so projects without VeriGraph leave after one small query. */
+export async function onIssueEvent(event: IssueEvent, context: TriggerContext): Promise<void> {
+  // The manifest filter already drops these. Checking again keeps a manifest mistake from causing a loop.
+  if (event.selfGenerated) return;
+  if (!(await isReady())) return;
+  const projectKey = projectOf(event.issue.key);
+  const settings = await getSettings(forgeDb, projectKey);
+  if (!settings) return;
+  if ((await getLedger(forgeDb, projectKey))?.issueId === event.issue.id) return;
+
+  if (event.eventType === 'avi:jira:deleted:issue') {
+    await forgetIssues(forgeDb, projectKey, [event.issue.key]);
+    return;
+  }
+  await evaluateKeys(await createContext(context.installContext), projectKey, settings, [event.issue.key]);
+}
