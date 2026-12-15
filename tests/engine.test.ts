@@ -35,3 +35,10 @@ const moved = (author: RawUser | null, at: number, from: string, to: string) =>
   change(author, at, { field: 'status', fromString: from, toString: to });
 const assigned = (at: number, from: string | null, to: string | null) =>
   change(person('lead'), at, { field: 'assignee', from, to });
+
+describe('evidence extraction', () => {
+  it('takes the approver from the changelog', () => {
+    const evidence = extractEvidence(issue(), [moved(person('ben'), 5, 'Review', 'Approved')], options);
+    expect(evidence.approval).toEqual({ approverPs: 'p_acc-ben', at: 5, source: 'changelog' });
+  });
+});
