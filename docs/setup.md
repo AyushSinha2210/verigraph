@@ -29,3 +29,13 @@ Open a project, choose **VeriGraph** in its navigation and press **Start with de
 Do not add the validator to the transition *into* Approved. No approval exists at that point, so nothing could ever pass.
 
 The validator blocks when the last check failed, when VeriGraph has not checked the issue, and when the issue changed after the last check.
+
+If the project has no Approved status, VeriGraph treats the move to Done as the approval. You can change this in **Settings**.
+
+## Connect Teamwork Graph
+
+Press **Connect Teamwork Graph** on the Overview tab and accept the consent screen. VeriGraph reads teams, pull requests, deployments and policy owners as you, and keeps them for 24 hours.
+
+For the policy controls, open **Settings**, then **Controls**. Paste the Confluence page link for A.8.32-CUSTODY and enter the last review date for CC8.1-POLICY.
+
+## Use the gate from an AI coding tool
