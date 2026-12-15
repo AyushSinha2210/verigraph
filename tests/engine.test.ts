@@ -185,3 +185,15 @@ describe('I1 distinct human actor', () => {
     expect(run('I1', { evidence }).reason).toBe('no_implementer');
   });
 });
+
+describe('graph checks', () => {
+  const unusable: Fact<never>['status'][] = [
+    'empty',
+    'not_fetched',
+    'expired',
+    'scope_missing',
+    'consent_missing',
+    'rate_limited',
+    'error'
+  ];
+});
