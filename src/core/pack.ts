@@ -49,3 +49,23 @@ export function leafHashesAt(ranges: readonly LeafRange[], seq: number): string[
 }
 
 const countOf = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`;
+
+function checkChain(pack: AuditPack): PackCheck {
+  const broken = findChainBreak(pack.snapshots);
+  return {
+    id: 'chain',
+    ok: !broken,
+    detail: broken
+      ? `Snapshot ${broken.seq} breaks the chain (${broken.reason}).`
+      : `${countOf(pack.snapshots.length, 'snapshot link')} recomputed.`
+  };
+}
+
+function checkRoots(pack: AuditPack): PackCheck {
+  const broken = pack.snapshots.find((s) => merkleRoot(leafHashesAt(pack.leafRanges, s.seq)) !== s.merkleRoot);
+  return {
+    id: 'roots',
+    ok: !broken,
+    detail: broken ? `Snapshot ${broken.seq} has a different Merkle root.` : 'Every Merkle root recomputed.'
+  };
+}
