@@ -32,3 +32,23 @@ async function ledgerExists(jira: Jira, ledger: Ledger): Promise<boolean> {
     throw error;
   }
 }
+
+export async function ensureLedger(db: Db, jira: Jira, projectKey: string): Promise<Ledger> {
+  const existing = await getLedger(db, projectKey);
+  if (existing && (await ledgerExists(jira, existing))) return existing;
+
+  const created = await jira.request<{ id: string; key: string }>('POST', '/rest/api/3/issue', {
+    fields: {
+      project: { key: projectKey },
+      issuetype: { id: await defaultIssueType(jira, projectKey) },
+      summary: SUMMARY,
+      description: toAdf(
+        'VeriGraph writes the fingerprint of each audit snapshot to this issue. Its history is the independent record that auditors compare against.',
+        'Do not delete this issue. Without it, earlier snapshots can no longer be checked against Jira.'
+      )
+    }
+  });
+  const ledger = { issueId: created.id, issueKey: created.key };
+  await setMeta(db, metaKey(projectKey), JSON.stringify(ledger));
+  return ledger;
+}
