@@ -65,3 +65,19 @@ async function fetchCustody(graph: GraphClient, pageAri: string, people: Pseudon
   // Ownership decides the check. Contributors only add context, so their status is not reported.
   return { subjectKey: subject.page(pageAri), factType: 'policy_custody', status: owners.status, value };
 }
+
+/** The graph allows only a few calls per second, so a small pool is faster than bursts plus retries. */
+const CONCURRENCY = 3;
+
+async function runPool<T>(tasks: (() => Promise<T>)[]): Promise<T[]> {
+  const results: T[] = new Array(tasks.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < tasks.length) {
+      const index = next++;
+      results[index] = await tasks[index]!();
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, tasks.length) }, worker));
+  return results;
+}
