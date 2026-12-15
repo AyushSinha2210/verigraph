@@ -26,3 +26,41 @@ function checkRequest(request: SampleRequest): void {
     throw new UserError('An auditor seed needs 8 to 128 letters, digits or symbols, without spaces.');
   }
 }
+
+/** Step one: fix the population and record its fingerprint in Jira before any seed exists. */
+export async function commitSample(ctx: Ctx, projectKey: string, request: SampleRequest): Promise<Sample> {
+  checkRequest(request);
+  const { controlCode, from, to, includeFixtures, size, auditorSeed } = request;
+  const query = { controlCode, from, to, includeFixtures };
+  const issueKeys = sortKeys(await loadPopulationKeys(ctx.db, projectKey, query));
+  if (issueKeys.length === 0) throw new UserError('No approved changes match. Try a wider date range.');
+
+  const population = { ...query, issueKeys };
+  const populationHash = hashPopulation(population);
+  const createdAt = ctx.now();
+  const sample: Sample = {
+    id: sha256Hex(`${projectKey}|${populationHash}|${createdAt}`).slice(0, 12),
+    population,
+    populationHash,
+    commitHistoryId: null,
+    seed: null,
+    seedSource: auditorSeed === null ? 'next_anchor' : 'auditor',
+    size: Math.min(size, issueKeys.length),
+    selectedKeys: [],
+    createdAt
+  };
+  const ledger = await ensureLedger(ctx.db, ctx.jira, projectKey);
+  const entry = await writeAnchor(ctx.db, ctx.jira, ledger, {
+    kind: 'sample',
+    sampleId: sample.id,
+    populationHash,
+    seedCommitment: auditorSeed === null ? 'next' : sha256Hex(auditorSeed)
+  });
+  sample.commitHistoryId = entry.historyId;
+  if (auditorSeed !== null) {
+    sample.seed = auditorSeed;
+    sample.selectedKeys = drawSample(issueKeys, auditorSeed, sample.size);
+  }
+  await saveSample(ctx.db, projectKey, sample);
+  return sample;
+}
