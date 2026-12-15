@@ -47,3 +47,24 @@ interface FixtureSpec {
   noAttachment?: boolean;
   policyAgeDays?: number;
 }
+
+const SPECS: FixtureSpec[] = [
+  { summary: 'Rotate the payment gateway keys', implementer: 'maya', approver: 'maya', daysAgo: 3 },
+  { summary: 'Change the ledger rounding rule', implementer: 'jonas', approver: 'priya', daysAgo: 12 },
+  { summary: 'Raise the fraud score threshold', implementer: 'priya', approver: 'jonas', daysAgo: 9 },
+  { summary: 'Enable biometric login', implementer: 'liam', approver: 'sofia', daysAgo: 30 },
+  { summary: 'Cache account balances in the app', implementer: 'liam', approver: 'sofia', daysAgo: 24 },
+  { summary: 'Upgrade the push notification service', implementer: 'liam', approver: 'sofia', daysAgo: 16 },
+  { summary: 'Add a spending insights screen', implementer: 'liam', approver: 'chen', daysAgo: 7 },
+  { summary: 'Shorten the session timeout', implementer: 'priya', approver: 'omar', daysAgo: 20, noAttachment: true },
+  {
+    summary: 'Archive statements after seven years',
+    implementer: 'sofia',
+    approver: 'omar',
+    daysAgo: 15,
+    policyAgeDays: 520
+  },
+  { summary: 'Patch the TLS library', implementer: 'jonas', approver: 'automation', daysAgo: 5 },
+  { summary: 'Split the card settlement job', implementer: 'maya', approver: 'chen', daysAgo: 11 },
+  { summary: 'Add retries to the payout queue', implementer: 'sofia', approver: 'omar', daysAgo: 6 }
+];
