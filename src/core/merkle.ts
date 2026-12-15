@@ -34,3 +34,18 @@ export function merkleRoot(leafHashes: readonly string[]): string {
   while (level.length > 1) level = nextLevel(level);
   return toHex(level[0]!);
 }
+
+export function merkleProof(leafHashes: readonly string[], index: number): ProofStep[] {
+  if (index < 0 || index >= leafHashes.length) throw new RangeError('Leaf index out of range');
+  const proof: ProofStep[] = [];
+  let level = leafHashes.map(fromHex);
+  let position = index;
+  while (level.length > 1) {
+    const isRight = position % 2 === 1;
+    const sibling = level[isRight ? position - 1 : position + 1];
+    if (sibling) proof.push({ side: isRight ? 'left' : 'right', hash: toHex(sibling) });
+    level = nextLevel(level);
+    position = position >> 1;
+  }
+  return proof;
+}
