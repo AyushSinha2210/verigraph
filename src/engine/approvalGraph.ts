@@ -83,3 +83,23 @@ function findConcentration(adjacency: Adjacency, options: GraphOptions): RingFin
   }
   return findings;
 }
+
+function edgesOf(finding: RingFinding): string[] {
+  const { actors } = finding;
+  if (finding.reason === 'approver_concentration') return [edgeId(actors[0]!, actors[1]!)];
+  return actors.map((actor, i) => edgeId(actor, actors[(i + 1) % actors.length]!));
+}
+
+export function analyzeApprovals(edges: readonly EdgeCount[], options: GraphOptions): GraphAnalysis {
+  const adjacency = buildAdjacency(edges);
+  const findings = [
+    ...findReciprocal(adjacency),
+    ...findTriangles(adjacency),
+    ...findConcentration(adjacency, options)
+  ];
+  const flagged = new Map<string, RingFinding>();
+  for (const finding of findings) {
+    for (const id of edgesOf(finding)) if (!flagged.has(id)) flagged.set(id, finding);
+  }
+  return { findings, flagged };
+}
