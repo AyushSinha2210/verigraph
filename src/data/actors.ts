@@ -71,3 +71,8 @@ export async function eraseActor(db: Db, pseudonym: string, now: number): Promis
   await db.query('DELETE FROM actor_map WHERE pseudonym = ?', [pseudonym]);
   await db.query('DELETE FROM graph_facts WHERE subject_key = ?', [`user:${pseudonym}`]);
 }
+
+/** Lets an admin erase a made-up person in the demo and then seed the demo again. */
+export async function restoreDemoActors(db: Db, pseudonyms: readonly string[]): Promise<void> {
+  await queryIn(db, 'DELETE FROM actor_tombstones WHERE pseudonym IN (?*)', [], pseudonyms);
+}
