@@ -342,4 +342,22 @@ describe('release gate', () => {
     result: verdict,
     checks: [{ id, verdict, reason }]
   });
+
+  it('opens for a proven approval even when graph data is missing', () => {
+    expect(computeGate([evaluation('I1', 'PASS'), evaluation('I3', 'UNVERIFIED')], 1, 2).result).toBe('PASS');
+  });
+
+  it('stays shut while the approval is unproven', () => {
+    const gate = computeGate([evaluation('I1', 'UNVERIFIED', 'approval_pending')], 1, 2);
+    expect(gate).toMatchObject({ result: 'FAIL', summary: 'no human approval is recorded yet' });
+  });
+
+  it('stays shut when any control fails and says why', () => {
+    const gate = computeGate([evaluation('I1', 'PASS'), evaluation('I3', 'FAIL', 'same_team')], 1, 2);
+    expect(gate).toMatchObject({ result: 'FAIL', controls: ['C-I3'], summary: 'the approver is on the same team' });
+  });
+
+  it('stays shut when independence was never checked', () => {
+    expect(computeGate([], 1, 2).result).toBe('FAIL');
+  });
 });
