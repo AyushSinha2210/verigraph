@@ -84,3 +84,18 @@ function approverFromField(issue: RawIssue, fieldId: string | null): RawUser | n
   const first = Array.isArray(value) ? value[0] : value;
   return first && typeof first === 'object' && 'accountId' in first ? (first as RawUser) : null;
 }
+
+/** Empty Atlassian documents are still objects, so look for actual text. */
+function hasText(description: unknown): boolean {
+  if (typeof description === 'string') return description.trim() !== '';
+  if (!description || typeof description !== 'object') return false;
+  const node = description as { text?: unknown; content?: unknown[] };
+  if (typeof node.text === 'string' && node.text.trim() !== '') return true;
+  return Array.isArray(node.content) && node.content.some(hasText);
+}
+
+interface ApprovalFinding {
+  approval: Approval | null;
+  problem: Evidence['approvalProblem'];
+  index: number;
+}
