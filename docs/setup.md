@@ -17,3 +17,15 @@ npx forge install
 ```
 
 `forge register` replaces the placeholder `app.id` in `manifest.yml`. Commit that change. `forge install` asks for the product (Jira) and your site.
+
+Open a project, choose **VeriGraph** in its navigation and press **Start with demo data**. The database takes about a minute to prepare after the first installation.
+
+## Block releases without an independent approval
+
+1. Give the workflow an **Approved** status before **Done**.
+2. Edit the transition from Approved to Done and add the validator **VeriGraph independent approval**.
+3. Publish the workflow.
+
+Do not add the validator to the transition *into* Approved. No approval exists at that point, so nothing could ever pass.
+
+The validator blocks when the last check failed, when VeriGraph has not checked the issue, and when the issue changed after the last check.
