@@ -49,3 +49,17 @@ async function envelope(
     unverifiedReasons: [...new Set(unverifiedReasons)]
   };
 }
+
+/** Language models write these inputs, so a malformed key falls back to the issue on screen. */
+function firstValid(assert: (value: unknown) => string, ...candidates: unknown[]): string | null {
+  for (const candidate of candidates) {
+    try {
+      return assert(typeof candidate === 'string' ? candidate.trim().toUpperCase() : candidate);
+    } catch {
+      // Try the next candidate.
+    }
+  }
+  return null;
+}
+
+type Handler = (ctx: Ctx, key: string) => Promise<ActionResponse>;
