@@ -268,4 +268,44 @@ describe('I4 approval graph', () => {
     return { implementerPs, approverPs, count };
   };
   const analyze = (...edges: ReturnType<typeof edge>[]) => analyzeApprovals(edges, graphOptions);
+
+  it('finds a reciprocal pair once and flags both directions', () => {
+    const { findings, flagged } = analyze(edge('a>b'), edge('b>a'));
+    expect(findings).toEqual([{ reason: 'reciprocal_approvals', actors: ['a', 'b'] }]);
+    expect([...flagged.keys()].sort()).toEqual(['a>b', 'b>a']);
+  });
+
+  it('finds a three-person ring once, wherever it starts', () => {
+    const { findings } = analyze(edge('c>a'), edge('b>c'), edge('a>b'));
+    expect(findings).toEqual([{ reason: 'approval_cycle', actors: ['a', 'b', 'c'] }]);
+  });
+
+  it('tells the two directions of a ring apart', () => {
+    const { findings } = analyze(edge('a>c'), edge('c>b'), edge('b>a'));
+    expect(findings).toEqual([{ reason: 'approval_cycle', actors: ['a', 'c', 'b'] }]);
+  });
+
+  it('flags concentration only above the share and the minimum', () => {
+    expect(analyze(edge('a>b', 3), edge('a>c')).findings[0]).toMatchObject({ share: 0.75 });
+    expect(analyze(edge('a>b', 3)).findings).toEqual([]);
+    expect(analyze(edge('a>b', 3), edge('a>c', 2)).findings).toEqual([]);
+  });
+
+  it('leaves chains and self-approvals alone', () => {
+    expect(analyze(edge('a>b'), edge('b>c'), edge('d>d', 9)).findings).toEqual([]);
+  });
+
+  it('fails only the changes inside the pattern', () => {
+    const graph = analyze(edge('p_ana>p_ben'), edge('p_ben>p_ana'));
+    expect(graph.flagged.has(edgeId('p_ana', 'p_ben'))).toBe(true);
+    expect(run('I4', { graph })).toMatchObject({ verdict: 'FAIL', reason: 'reciprocal_approvals' });
+    expect(run('I4').verdict).toBe('PASS');
+  });
+
+  it('stays fast with thousands of approval pairs', () => {
+    const edges = Array.from({ length: 8000 }, (_, i) => edge(`u${i % 400}>v${(i * 7) % 399}`));
+    const started = performance.now();
+    analyzeApprovals(edges, graphOptions);
+    expect(performance.now() - started).toBeLessThan(1000);
+  });
 });
