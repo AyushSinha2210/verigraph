@@ -519,4 +519,24 @@ describe('project settings', () => {
     const approved = { name: 'Approved', category: 'indeterminate' };
     expect(detectApprovedStatuses([...board, approved, { name: 'Not approved', category: 'new' }])).toEqual(['Approved']);
   });
+
+  it('ignores invalid values from the browser', () => {
+    const bad = { windowDays: 'x', maxApproverShare: 9, approvedStatusNames: [''], approverFieldId: 'drop' };
+    expect(mergeSettings(DEFAULT_SETTINGS, bad as never)).toEqual({ ...DEFAULT_SETTINGS, maxApproverShare: 1 });
+  });
+
+  it('turns Confluence links into ARIs', () => {
+    const expected = 'ari:cloud:confluence:cloud-1:page/123';
+    expect(toPageAri('https://x.atlassian.net/wiki/spaces/SEC/pages/123/Policy', 'cloud-1')).toBe(expected);
+    expect(toPageAri(expected, 'other')).toBe(expected);
+    expect(toPageAri('https://example.com', 'cloud-1')).toBeNull();
+  });
+
+  it('treats an automation approval as unverified in a real project', async () => {
+    const issue = ctx.jira.create({ assignee: person('ana') });
+    ctx.jira.move(issue.key, 'Approved', APP);
+    await evaluate(issue.key);
+    expect((await resultOf(issue.key, 'CC8.1-APPROVAL'))?.result).toBe('UNVERIFIED');
+    expect(gateOf(issue.key).result).toBe('FAIL');
+  });
 });
