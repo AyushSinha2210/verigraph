@@ -28,3 +28,22 @@ const TEAMS: Record<Person, string[]> = {
 export function demoTeamsOf(accountId: string): string[] {
   return TEAMS[accountId.slice(DEMO_ACCOUNT_PREFIX.length) as Person] ?? [];
 }
+
+/** Raw data in Jira's own shapes, so a fixture runs through the same extractor and checks as a real issue. */
+export interface Fixture {
+  summary: string;
+  fields: Pick<RawIssue['fields'], 'assignee' | 'description' | 'attachment' | 'issuelinks' | 'fixVersions'>;
+  histories: RawHistory[];
+  pullRequests: { id: string; author: string }[];
+  teams: Record<string, string[]>;
+  policy: { reviewedAt: number; owners: string[] };
+}
+
+interface FixtureSpec {
+  summary: string;
+  implementer: Person;
+  approver: Person | 'automation';
+  daysAgo: number;
+  noAttachment?: boolean;
+  policyAgeDays?: number;
+}
