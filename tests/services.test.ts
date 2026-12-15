@@ -42,3 +42,20 @@ function approvedChange(implementer: string, approver: string, fields: Record<st
   ctx.jira.move(issue.key, 'Approved', person(approver));
   return issue.key;
 }
+
+const evaluate = (...keys: string[]) => evaluateKeys(ctx, PROJECT, ctx.settings, keys);
+const gateOf = (key: string) => ctx.jira.find(key).properties[GATE_PROPERTY] as GateValue;
+
+async function resultOf(issueKey: string, controlCode: string) {
+  const leaves = await loadIssueLeaves(ctx.db, PROJECT, issueKey);
+  return leaves.find(({ leaf }) => leaf.controlCode === controlCode)?.leaf;
+}
+
+describe('evaluating real issues', () => {
+  it('fails a self-approval read from the changelog and shuts the gate', async () => {
+    const key = approvedChange('ana', 'ana');
+    await evaluate(key);
+    expect((await resultOf(key, 'CC8.1-APPROVAL'))?.result).toBe('FAIL');
+    expect(gateOf(key)).toMatchObject({ result: 'FAIL', summary: 'the approver also did the work' });
+  });
+});
