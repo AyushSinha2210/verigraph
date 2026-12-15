@@ -8,3 +8,7 @@ This takes about three minutes and needs no teams, repositories or Confluence.
 4. Go back to **Overview** and open your live ticket. Move it to the status named there, then open its VeriGraph panel. It reports that you approved your own work. This result comes from Jira's history, not from demo data.
 5. Open **Evidence** and press **Verify**.
 6. Open **Sampling**, press **Commit population**, then **Reveal sample**.
+
+Optional: to see a blocked release, add the workflow validator as described in [setup.md](setup.md) and try to move your live ticket to Done.
+
+## Expected results
