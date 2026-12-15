@@ -255,3 +255,15 @@ define('eraseActor', 'admin', async ({ ctx }, input) => {
   await eraseActor(ctx.db, actor.pseudonym, ctx.now());
   return null;
 });
+
+/** The panel's own issue decides the project, because an issue can be shown outside its project. */
+function issueOf(caller: Caller): { issueKey: string; caller: Caller } {
+  const issueKey = assertIssueKey(caller.issue?.key);
+  return { issueKey, caller: { ...caller, projectKey: projectOf(issueKey) } };
+}
+
+define('issue', 'issue', async (original) => {
+  const { issueKey, caller } = issueOf(original);
+  const settings = (await isReady()) ? await getSettings(caller.ctx.db, caller.projectKey) : null;
+  return settings ? viewIssue(caller.ctx, caller.projectKey, issueKey, settings) : { notSetUp: true };
+});
