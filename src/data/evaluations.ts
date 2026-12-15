@@ -109,3 +109,14 @@ export interface StoredLeaf {
   leaf: Leaf;
   leafHash: string;
 }
+
+export async function loadIssueLeaves(db: Db, projectKey: string, issueKey: string): Promise<StoredLeaf[]> {
+  const rows = await db.query<{ leaf_hash: string; leaf_json: string }>(
+    `SELECT l.leaf_hash, l.leaf_json FROM evaluations e
+     JOIN leaves l ON l.leaf_hash = e.leaf_hash
+     WHERE e.project_key = ? AND e.issue_key = ?
+     ORDER BY e.control_code`,
+    [projectKey, issueKey]
+  );
+  return rows.map((row) => ({ leafHash: row.leaf_hash, leaf: JSON.parse(row.leaf_json) as Leaf }));
+}
