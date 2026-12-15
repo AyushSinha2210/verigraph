@@ -18,4 +18,17 @@ describe('sha256', () => {
       expect(toHex(sha256(data))).toBe(createHash('sha256').update(data).digest('hex'));
     }
   });
+
+  it('matches Node for a large input', () => {
+    const data = randomBytes(300_001);
+    expect(toHex(sha256(data))).toBe(createHash('sha256').update(data).digest('hex'));
+  });
+
+  it('computes the same HMAC as Node for short and long keys', () => {
+    for (const keyLength of [1, 63, 64, 65, 200]) {
+      const key = randomBytes(keyLength);
+      const message = randomBytes(77);
+      expect(toHex(hmacSha256(key, message))).toBe(createHmac('sha256', key).update(message).digest('hex'));
+    }
+  });
 });
