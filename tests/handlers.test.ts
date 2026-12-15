@@ -34,3 +34,21 @@ const { resolverHandler } = await import('../src/handlers/resolver');
 
 let ctx: TestContext;
 let allow: { browse: boolean; admin: boolean };
+
+beforeEach(async () => {
+  ctx = await createTestContext();
+  allow = { browse: true, admin: true };
+  state.ctx = ctx;
+  state.ready = true;
+  state.pushed.length = 0;
+  const original = ctx.jira.request.bind(ctx.jira);
+  ctx.jira.request = async <T>(method: never, path: string, body?: unknown): Promise<T> => {
+    if (path.endsWith('/permissions/check')) {
+      const { permissions, projects, issues } = (body as any).projectPermissions[0];
+      const granted = permissions[0] === 'ADMINISTER_PROJECTS' ? allow.admin : allow.browse;
+      return { projectPermissions: granted ? [{ permission: permissions[0], projects, issues }] : [] } as T;
+    }
+    if (path === `/rest/api/3/project/${PROJECT}`) return { id: '10', key: PROJECT } as T;
+    return original<T>(method, path, body);
+  };
+});
