@@ -187,3 +187,30 @@ export class FakeJira implements Jira {
     return this.find(target);
   }
 }
+
+export interface TestContext extends Ctx {
+  jira: FakeJira;
+  settings: ProjectSettings;
+}
+
+export async function createTestContext(overrides: Partial<ProjectSettings> = {}): Promise<TestContext> {
+  const db = await createDb();
+  const jira = new FakeJira();
+  const settings = { ...DEFAULT_SETTINGS, ...overrides };
+  await seedControls(db);
+  await saveSettings(db, PROJECT, settings, NOW);
+  return { db, jira, settings, salt: 'test-salt-'.repeat(4), now: () => jira.clock };
+}
+
+export function makeControl(overrides: Partial<Control> = {}): Control {
+  return {
+    code: 'TEST',
+    framework: 'Test',
+    clause: '1',
+    title: 'Test control',
+    checks: ['I1'],
+    evidenceGates: [],
+    maxPolicyAgeDays: null,
+    ...overrides
+  };
+}
