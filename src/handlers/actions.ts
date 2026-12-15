@@ -145,3 +145,16 @@ export const gateCheck = action('issue', async (ctx, issueKey) => {
     failedControls: gate.controls
   };
 });
+
+/** Keeps the answer far below the response limit even in a project with thousands of failures. */
+const MAX_FAILING = 50;
+
+export const listFailingControls = action('project', async (ctx, projectKey) => {
+  const failing = await listFailing(ctx.db, projectKey, MAX_FAILING + 1);
+  return {
+    ...(await envelope(ctx, projectKey, failing.length > 0 && failing.every((item) => item.isFixture), [])),
+    projectKey,
+    findings: failing.slice(0, MAX_FAILING),
+    hasMore: failing.length > MAX_FAILING
+  };
+});
