@@ -57,4 +57,15 @@ describe('wording', () => {
     };
     expect(explain(check, { p_aaaaaaaa: 'Ana' })).toBe('Ana and Erased person bbbbbb approve each other’s changes.');
   });
+
+  it('counts in singular and plural', () => {
+    expect([plural(1, 'change'), plural(2, 'change')]).toEqual(['1 change', '2 changes']);
+    expect(nameOf({}, 'p_0123456789')).toBe('Erased person 012345');
+  });
+
+  it('round-trips date inputs in local time', () => {
+    expect(toDateInput(fromDateInput('2026-03-29')!)).toBe('2026-03-29');
+    expect(fromDateInput('2026-03-29', true)! - fromDateInput('2026-03-29')!).toBeGreaterThan(80_000_000);
+    expect(fromDateInput('')).toBeNull();
+  });
 });
