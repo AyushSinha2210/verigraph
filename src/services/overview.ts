@@ -94,3 +94,18 @@ export async function loadOverview(ctx: Ctx, projectKey: string): Promise<Overvi
     snapshot
   };
 }
+
+export interface GraphEdge extends EdgeCount {
+  flag: RingFinding['reason'] | null;
+  /** True only when both people's teams are known and they share one. */
+  sameTeam: boolean;
+}
+
+export interface ApprovalGraph {
+  names: Record<string, string>;
+  edges: GraphEdge[];
+  findings: RingFinding[];
+  selfApprovals: EdgeCount[];
+}
+
+const DAY = 86_400_000;
