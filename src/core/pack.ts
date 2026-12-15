@@ -130,3 +130,17 @@ function sampleProblem(sample: PackSample, anchors: readonly AnchorEntry[]): str
   const expected = drawSample(sample.population.issueKeys, sample.seed, sample.size);
   return expected.join() === sample.selectedKeys.join() ? null : 'the selected issues differ';
 }
+
+function checkSamples(pack: AuditPack): PackCheck {
+  for (const sample of pack.samples) {
+    const problem = sampleProblem(sample, pack.anchors);
+    if (problem) return { id: 'samples', ok: false, detail: `Sample ${sample.id}: ${problem}.` };
+  }
+  return { id: 'samples', ok: true, detail: `${countOf(pack.samples.length, 'sample')} drawn again with the same outcome.` };
+}
+
+/** Shared by the Verify button and the offline verifier, so both always reach the same answer. */
+export function verifyPack(pack: AuditPack): { ok: boolean; checks: PackCheck[] } {
+  const checks = [checkChain(pack), checkRoots(pack), checkLeaves(pack), checkAnchors(pack), checkSamples(pack)];
+  return { ok: checks.every((check) => check.ok), checks };
+}
