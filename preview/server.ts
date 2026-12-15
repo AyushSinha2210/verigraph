@@ -19,3 +19,14 @@ async function moveIssue({ issue, payload }: PreviewRequest): Promise<{ ok: true
   );
   return { ok: true };
 }
+
+export async function handle(request: PreviewRequest): Promise<unknown> {
+  if (request.name === 'preview:move') return moveIssue(request);
+  const issue = request.issue ? { id: jira.find(request.issue).id, key: request.issue } : undefined;
+  const event = {
+    call: { functionKey: request.name, payload: request.payload },
+    context: { accountId: ACCOUNT, cloudId: 'preview', extension: { project: { id: '10', key: PROJECT }, issue } }
+  };
+  const run = resolverHandler as unknown as (event: unknown, context: unknown) => Promise<unknown>;
+  return run(event, { principal: { accountId: ACCOUNT }, installContext: 'preview' });
+}
