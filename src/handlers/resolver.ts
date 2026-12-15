@@ -149,3 +149,18 @@ function define<Name extends ApiName>(
     }
   });
 }
+
+define('state', 'browse', loadState);
+
+define('setup', 'admin', async (caller, input) => {
+  const { ctx, projectKey, accountId } = caller;
+  if (!(await getSettings(ctx.db, projectKey))) {
+    const approvedStatusNames = detectApprovedStatuses(await fetchStatuses(ctx.jira, projectKey));
+    await saveSettings(ctx.db, projectKey, mergeSettings(DEFAULT_SETTINGS, { approvedStatusNames }), ctx.now());
+    await startJob(
+      caller,
+      input?.demo === true ? { type: 'seed', projectKey, accountId } : { type: 'scan', projectKey, anchor: false }
+    );
+  }
+  return loadState(caller);
+});
