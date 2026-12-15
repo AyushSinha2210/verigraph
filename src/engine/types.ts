@@ -37,3 +37,30 @@ export type Reason =
   | 'graph_consent_missing'
   | 'graph_rate_limited'
   | 'graph_error';
+
+export type FactStatus = 'ok' | 'empty' | 'scope_missing' | 'consent_missing' | 'rate_limited' | 'error';
+
+/** A Teamwork Graph fact plus how we came by it. `not_fetched` and `expired` are derived on read. */
+export interface Fact<T> {
+  status: FactStatus | 'not_fetched' | 'expired';
+  value: T | null;
+  fetchedAt: number | null;
+}
+
+export interface PullRequest {
+  id: string;
+  authorPs: Ps | null;
+}
+
+export interface PolicyCustody {
+  owners: Ps[];
+  contributors: Ps[];
+}
+
+export interface Approval {
+  approverPs: Ps;
+  at: number | null;
+  source: 'changelog' | 'field' | 'fixture';
+}
+
+export type EvidenceGate = 'description' | 'attachment' | 'linked_issue' | 'fix_version';
