@@ -1,0 +1,36 @@
+{
+  "name": "verigraph",
+  "version": "1.0.0",
+  "description": "Proves that Jira change approvals were independent, with evidence auditors can check themselves",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "vite build -c static/ui/vite.config.ts && vite build -c static/ui/vite.verifier.config.ts",
+    "check:manifest": "node scripts/check-manifest.cjs",
+    "preview": "vite -c preview/vite.config.ts",
+    "check": "npm run typecheck && npm test && npm run build && npm run check:manifest",
+    "deploy": "npm run check && forge deploy"
+  },
+  "dependencies": {
+    "@forge/api": "8.6.0",
+    "@forge/events": "3.0.12",
+    "@forge/kvs": "2.1.4",
+    "@forge/resolver": "2.0.2",
+    "@forge/sql": "4.0.12"
+  },
+  "devDependencies": {
+    "@forge/bridge": "7.5.0",
+    "@forge/cli": "16.1.0",
+    "@types/node": "24",
+    "preact": "10",
+    "typescript": "5.9",
+    "vite": "8.4.3",
+    "vitest": "5.1.2",
+    "yaml": "2"
+  }
+}
