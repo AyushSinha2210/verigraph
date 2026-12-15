@@ -17,3 +17,20 @@ export function hashLeaf(canonicalLeaf: string): string {
 function hashNode(left: Uint8Array, right: Uint8Array): Uint8Array {
   return sha256(concatBytes(NODE, left, right));
 }
+
+/** An unpaired node moves up unchanged; duplicating it would let two leaf lists share a root. */
+function nextLevel(level: Uint8Array[]): Uint8Array[] {
+  const next: Uint8Array[] = [];
+  for (let i = 0; i < level.length; i += 2) {
+    const right = level[i + 1];
+    next.push(right ? hashNode(level[i]!, right) : level[i]!);
+  }
+  return next;
+}
+
+export function merkleRoot(leafHashes: readonly string[]): string {
+  if (leafHashes.length === 0) return toHex(sha256(new Uint8Array()));
+  let level = leafHashes.map(fromHex);
+  while (level.length > 1) level = nextLevel(level);
+  return toHex(level[0]!);
+}
