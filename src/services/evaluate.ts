@@ -110,3 +110,18 @@ async function buildSubjects(
   }));
   return { subjects, cache };
 }
+
+interface Analyses {
+  live: GraphAnalysis;
+  demo: GraphAnalysis;
+}
+
+/** Demo and real approvals are analysed apart, so made-up rings can never affect a real result. */
+async function analyzeProject(ctx: Ctx, projectKey: string, settings: ProjectSettings): Promise<Analyses> {
+  const since = ctx.now() - settings.windowDays * DAY;
+  const [live, demo] = await Promise.all([
+    countEdges(ctx.db, projectKey, false, since),
+    countEdges(ctx.db, projectKey, true, since)
+  ]);
+  return { live: analyzeApprovals(live, settings), demo: analyzeApprovals(demo, settings) };
+}
