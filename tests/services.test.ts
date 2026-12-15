@@ -249,3 +249,13 @@ describe('approval graph view', () => {
     expect(graph.edges.filter((edge) => edge.sameTeam)).toHaveLength(1);
   });
 });
+
+describe('snapshots and verification', () => {
+  it('anchors each snapshot in Jira history and verifies', async () => {
+    await evaluate(approvedChange('ana', 'ben'));
+    const { snapshot } = await anchorProject(ctx, PROJECT);
+    expect(snapshot).toMatchObject({ seq: 1, leafCount: 8 });
+    expect((await latestSnapshot(ctx.db, PROJECT))?.anchorRef).toBe(snapshot.anchorRef);
+    expect((await verifyProject(ctx, PROJECT)).ok).toBe(true);
+  });
+});
