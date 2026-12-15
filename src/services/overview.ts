@@ -70,3 +70,27 @@ export function coverage(groups: readonly OutcomeGroup[]): CoverageRow[] {
     return [{ check, counts: row.counts, gaps }];
   });
 }
+
+export async function loadOverview(ctx: Ctx, projectKey: string): Promise<Overview> {
+  const [groups, controls, snapshot] = await Promise.all([
+    groupOutcomes(ctx.db, projectKey),
+    loadControls(ctx.db, projectKey),
+    latestSnapshot(ctx.db, projectKey)
+  ]);
+  const live = groups.filter((group) => !group.isFixture);
+  const demo = groups.filter((group) => group.isFixture);
+  const countsFor = (lane: OutcomeGroup[], code: string) =>
+    readiness(lane.filter((group) => group.controlCode === code)).counts;
+  return {
+    live: readiness(live),
+    demo: readiness(demo),
+    controls: controls.map(({ control, scope }) => ({
+      control,
+      scope,
+      live: countsFor(live, control.code),
+      demo: countsFor(demo, control.code)
+    })),
+    coverage: { live: coverage(live), demo: coverage(demo) },
+    snapshot
+  };
+}
