@@ -52,3 +52,13 @@ export async function ensureLedger(db: Db, jira: Jira, projectKey: string): Prom
   await setMeta(db, metaKey(projectKey), JSON.stringify(ledger));
   return ledger;
 }
+
+/** Jira names a Forge field after the app, the environment and the module key, so look it up by suffix. */
+async function ledgerFieldId(db: Db, jira: Jira): Promise<string | null> {
+  const cached = await getMeta(db, 'ledger-field');
+  if (cached) return cached;
+  const fields = await jira.request<{ id: string; schema?: { custom?: string } }[]>('GET', '/rest/api/3/field');
+  const field = fields.find((candidate) => candidate.schema?.custom?.endsWith(`/static/${LEDGER_FIELD_KEY}`));
+  if (field) await setMeta(db, 'ledger-field', field.id);
+  return field?.id ?? null;
+}
