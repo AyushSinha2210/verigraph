@@ -110,4 +110,27 @@ describe('snapshot chain', () => {
       return { ...link, snapshotHash: prevHash };
     });
   };
+
+  it('accepts an intact chain', () => {
+    expect(findChainBreak(build(4))).toBeNull();
+  });
+
+  it('reports the first changed snapshot', () => {
+    const chain = build(4);
+    chain[1]!.createdAt++;
+    expect(findChainBreak(chain)).toEqual({ seq: 2, reason: 'snapshot_hash_mismatch' });
+  });
+
+  it('notices a removed snapshot', () => {
+    const chain = build(4);
+    chain.splice(1, 1);
+    expect(findChainBreak(chain)).toEqual({ seq: 2, reason: 'sequence_gap' });
+  });
+
+  it('notices a snapshot that was rewritten with a matching hash', () => {
+    const chain = build(3);
+    chain[1]!.merkleRoot = hashLeaf('forged');
+    chain[1]!.snapshotHash = hashLink(chain[1]!);
+    expect(findChainBreak(chain)).toEqual({ seq: 3, reason: 'prev_hash_mismatch' });
+  });
 });
