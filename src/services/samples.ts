@@ -64,3 +64,24 @@ export async function commitSample(ctx: Ctx, projectKey: string, request: Sample
   await saveSample(ctx.db, projectKey, sample);
   return sample;
 }
+
+/** Step two: take the seed from the first ledger entry after the commitment and draw. */
+export async function revealSample(ctx: Ctx, projectKey: string, sampleId: string): Promise<Sample> {
+  const sample = (await listSamples(ctx.db, projectKey)).find((candidate) => candidate.id === sampleId);
+  if (!sample?.commitHistoryId) throw new UserError('That sample no longer exists.');
+  if (sample.seed !== null) return sample;
+
+  const ledger = await getLedger(ctx.db, projectKey);
+  if (!ledger) throw new UserError('The Audit Ledger issue is missing, so this sample cannot be revealed.');
+  let reveal = findRevealAnchor(await readAnchors(ctx.jira, ledger), sample.commitHistoryId);
+  if (!reveal) {
+    await anchorProject(ctx, projectKey);
+    reveal = findRevealAnchor(await readAnchors(ctx.jira, ledger), sample.commitHistoryId);
+  }
+  if (!reveal) throw new UserError('Jira has not recorded the next ledger entry yet. Try again in a minute.');
+
+  sample.seed = seedFromAnchor(reveal);
+  sample.selectedKeys = drawSample(sample.population.issueKeys, sample.seed, sample.size);
+  await saveSample(ctx.db, projectKey, sample);
+  return sample;
+}
