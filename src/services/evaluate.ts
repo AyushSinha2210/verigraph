@@ -51,3 +51,17 @@ function applyFixture(bundle: IssueBundle, fixture: Fixture, approvedStatus: str
     histories: fixture.histories
   };
 }
+
+function factSubjects(evidence: Evidence): string[] {
+  const people = [implementerOf(evidence), evidence.approval?.approverPs];
+  return [subject.issue(evidence.issueId), ...people.flatMap((ps) => (ps ? [subject.user(ps)] : []))];
+}
+
+function realFacts(evidence: Evidence, cache: FactCache): GraphFacts {
+  const teamsOf = (ps: string | null | undefined) => cache.get<string[]>(ps ? subject.user(ps) : null, 'teams');
+  return {
+    pullRequests: cache.get(subject.issue(evidence.issueId), 'pull_requests'),
+    implementerTeams: teamsOf(implementerOf(evidence)),
+    approverTeams: teamsOf(evidence.approval?.approverPs)
+  };
+}
