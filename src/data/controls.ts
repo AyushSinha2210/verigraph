@@ -33,3 +33,24 @@ interface ScopeRow {
   policy_page_ari: string | null;
   policy_reviewed_at: number | string | null;
 }
+
+/** A control without a scope row applies to the whole project. */
+export async function loadControls(db: Db, projectKey: string): Promise<ScopedControl[]> {
+  const rows = await db.query<ScopeRow>(
+    `SELECT c.code, c.definition_json, s.is_enabled, s.issue_types_json, s.policy_page_ari, s.policy_reviewed_at
+     FROM controls c
+     LEFT JOIN control_scopes s ON s.control_code = c.code AND s.project_key = ?
+     ORDER BY c.framework DESC, c.code`,
+    [projectKey]
+  );
+  return rows.map((row) => ({
+    control: JSON.parse(row.definition_json) as Control,
+    scope: {
+      controlCode: row.code,
+      isEnabled: row.is_enabled === null || Number(row.is_enabled) === 1,
+      issueTypes: row.issue_types_json ? JSON.parse(row.issue_types_json) : [],
+      policyPageAri: row.policy_page_ari,
+      policyReviewedAt: row.policy_reviewed_at === null ? null : Number(row.policy_reviewed_at)
+    }
+  }));
+}
