@@ -74,3 +74,27 @@ const DAY = 86_400_000;
 function actor(name: FixtureSpec['approver']): RawUser {
   return { accountId: DEMO_ACCOUNT_PREFIX + name, accountType: name === 'automation' ? 'app' : 'atlassian' };
 }
+
+function buildFixture(spec: FixtureSpec, index: number, approvedStatus: string, now: number): Fixture {
+  return {
+    summary: spec.summary,
+    fields: {
+      assignee: actor(spec.implementer),
+      description: `Demo change. ${spec.summary}.`,
+      attachment: spec.noAttachment ? [] : [{ filename: 'test-report.pdf' }],
+      issuelinks: [],
+      fixVersions: []
+    },
+    histories: [
+      {
+        id: String(index + 1),
+        created: now - spec.daysAgo * DAY,
+        author: actor(spec.approver),
+        items: [{ field: 'status', fromString: 'In Review', toString: approvedStatus }]
+      }
+    ],
+    pullRequests: [{ id: `demo-pr-${index + 1}`, author: DEMO_ACCOUNT_PREFIX + spec.implementer }],
+    teams: Object.fromEntries(Object.entries(TEAMS).map(([name, teams]) => [DEMO_ACCOUNT_PREFIX + name, teams])),
+    policy: { reviewedAt: now - (spec.policyAgeDays ?? 60) * DAY, owners: ['demo:omar'] }
+  };
+}
