@@ -82,3 +82,30 @@ export async function saveEvaluations(db: Db, writes: readonly EvaluationWrite[]
     ])
   );
 }
+
+/** Drops results for controls that were switched off or no longer apply to an issue's type. */
+export async function deleteResults(
+  db: Db,
+  projectKey: string,
+  controlCode: string,
+  issueKeys: readonly string[]
+): Promise<void> {
+  await queryIn(
+    db,
+    'DELETE FROM evaluations WHERE project_key = ? AND control_code = ? AND issue_key IN (?*)',
+    [projectKey, controlCode],
+    issueKeys
+  );
+}
+
+/** Removes everything derived from an issue. Earlier snapshots keep their leaves on purpose. */
+export async function forgetIssues(db: Db, projectKey: string, issueKeys: readonly string[]): Promise<void> {
+  for (const table of ['evaluations', 'change_edges']) {
+    await queryIn(db, `DELETE FROM ${table} WHERE project_key = ? AND issue_key IN (?*)`, [projectKey], issueKeys);
+  }
+}
+
+export interface StoredLeaf {
+  leaf: Leaf;
+  leafHash: string;
+}
