@@ -143,3 +143,14 @@ describe('triggers', () => {
     expect(state.pushed.map((entry) => entry.body)).toEqual([{ type: 'migrate' }]);
   });
 });
+
+describe('resolver', () => {
+  const call = (name: string, payload?: unknown, issue?: { id: string; key: string }) =>
+    (resolverHandler as any)(
+      {
+        call: { functionKey: name, payload },
+        context: { accountId: 'acc-me', cloudId: 'cloud', extension: { project: { id: '10', key: PROJECT }, issue } }
+      },
+      { principal: { accountId: 'acc-me' }, installContext: 'site' }
+    );
+});
