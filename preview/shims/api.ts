@@ -17,3 +17,18 @@ async function requestJira(path: string, init: { method: never; body?: string })
     throw error;
   }
 }
+
+/** Puts every real person on one of two teams, and answers every other graph query with an empty list. */
+async function requestTeamworkGraph(query: string, variables: { id?: string }) {
+  const field = /^\s{2}(\w+)\(/m.exec(query)?.[1];
+  const team = /Nora|Tomas/.test(variables.id ?? '') ? 'team-core' : 'team-ops';
+  const edges = field === 'atlassianUserInTeams' ? [{ node: { id: team } }] : [];
+  const data = field ? { [field]: { edges, pageInfo: { hasNextPage: false } } } : { echo: 'verigraph' };
+  return { status: 200, json: async () => ({ data }) };
+}
+
+const client = { requestJira, requestTeamworkGraph };
+
+export default { asApp: () => client, asUser: () => client };
+export const assumeTrustedRoute = (path: string) => path;
+export const privacy = { reportPersonalData: async () => [] };
