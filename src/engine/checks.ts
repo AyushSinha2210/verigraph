@@ -105,3 +105,17 @@ function noApprovalRing({ evidence, graph }: CheckInput): Outcome {
   if (finding.share !== undefined) detail.sharePercent = Math.round(finding.share * 100);
   return outcome('FAIL', finding.reason, detail);
 }
+
+/** I5: the policy has an owner, and that owner is not the implementer. */
+function policyCustody({ evidence, policy }: CheckInput): Outcome {
+  if (!policy.pageAri) return outcome('UNVERIFIED', 'no_policy_mapped');
+  const unavailable = unusable(policy.custody, 'no_policy_owner');
+  if (unavailable) return unavailable;
+  const implementer = implementerOf(evidence);
+  if (!implementer) return outcome('UNVERIFIED', 'no_implementer');
+
+  const { owners, contributors } = policy.custody.value!;
+  if (owners.length === 0) return outcome('UNVERIFIED', 'no_policy_owner');
+  if (owners.includes(implementer)) return outcome('FAIL', 'implementer_owns_policy', { implementer });
+  return contributors.includes(implementer) ? { ...pass, detail: { editedBy: implementer } } : pass;
+}
