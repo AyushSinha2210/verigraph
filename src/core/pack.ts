@@ -88,3 +88,25 @@ function checkLeaves(pack: AuditPack): PackCheck {
     detail: missing ? 'Some results named in a snapshot are missing.' : `${countOf(entries.length, 'result')} compared with the stored hashes.`
   };
 }
+
+function checkAnchors(pack: AuditPack): PackCheck {
+  const byId = new Map(pack.anchors.map((entry) => [entry.historyId, entry.message]));
+  let anchored = 0;
+  for (const snapshot of pack.snapshots) {
+    if (!snapshot.anchorRef) continue;
+    const message = byId.get(snapshot.anchorRef);
+    const matches =
+      message?.kind === 'head' && message.seq === snapshot.seq && message.snapshotHash === snapshot.snapshotHash;
+    if (!matches) {
+      return { id: 'anchors', ok: false, detail: `Snapshot ${snapshot.seq} does not match its Jira history entry.` };
+    }
+    anchored++;
+  }
+  // An unanchored chain is self-consistent but proves nothing to an outsider, so it does not pass.
+  const ok = anchored > 0 || pack.snapshots.length === 0;
+  return {
+    id: 'anchors',
+    ok,
+    detail: ok ? `${anchored} of ${countOf(pack.snapshots.length, 'snapshot')} found unchanged in Jira history.` : 'No snapshot is anchored yet.'
+  };
+}
