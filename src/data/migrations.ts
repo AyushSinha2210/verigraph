@@ -160,3 +160,5 @@ export const MIGRATIONS: readonly (readonly [name: string, ddl: string])[] = [
     )`
   ]
 ];
+
+export const SCHEMA_VERSION = MIGRATIONS.at(-1)![0];
