@@ -98,3 +98,9 @@ function buildFixture(spec: FixtureSpec, index: number, approvedStatus: string, 
     policy: { reviewedAt: now - (spec.policyAgeDays ?? 60) * DAY, owners: ['demo:omar'] }
   };
 }
+
+export function buildFixtures(approvedStatus: string, now: number): Fixture[] {
+  return SPECS.map((spec, index) => buildFixture(spec, index, approvedStatus, now));
+}
+
+export const LIVE_TICKET_SUMMARY = 'Your live ticket: approve this yourself';
