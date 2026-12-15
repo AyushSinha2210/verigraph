@@ -32,3 +32,21 @@ describe('sha256', () => {
     }
   });
 });
+
+describe('encoding', () => {
+  it('round-trips bytes through hex', () => {
+    const data = randomBytes(64);
+    expect(fromHex(toHex(data))).toEqual(new Uint8Array(data));
+  });
+
+  it('rejects text that is not lowercase hex', () => {
+    expect(() => fromHex('zz')).toThrow();
+    expect(() => fromHex('abc')).toThrow();
+  });
+});
+
+describe('canonical JSON', () => {
+  it('orders keys and drops undefined members', () => {
+    expect(canonicalize({ b: 1, a: [true, null], c: undefined })).toBe('{"a":[true,null],"b":1}');
+  });
+});
