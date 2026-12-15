@@ -25,3 +25,27 @@ Every result is PASS, FAIL, DRIFT or UNVERIFIED, with a reason. Missing evidence
 - **Samples nobody can steer:** the list of changes is fixed and recorded first. Jira's next history entry then decides the seed.
 - **Checkable offline:** the audit pack contains `verify.html`, which repeats every calculation without a network connection.
 - **Erasable:** hashes contain pseudonyms. When someone closes their account, their identity is deleted and every proof still verifies.
+
+## Try it without an Atlassian site
+
+You need Node.js 24 or later.
+
+```sh
+npm install
+npm run preview
+```
+
+Open <http://127.0.0.1:5199/project.html>. The preview runs the real handlers, engine and SQL against an in-memory Jira.
+
+## Install it on a site
+
+Follow [docs/setup.md](docs/setup.md). To judge or test an installed copy, follow [docs/testing-guide.md](docs/testing-guide.md).
+
+## Development
+
+| Command | What it does |
+| --- | --- |
+| `npm run check` | Type check, tests, UI build and manifest validation |
+| `npm test` | Tests only |
+| `npm run preview` | Local preview |
+| `npm run deploy` | Runs all checks, then `forge deploy` |
