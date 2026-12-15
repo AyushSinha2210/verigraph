@@ -116,3 +116,14 @@ async function loadState(caller: Caller): Promise<ProjectState> {
     tampered
   };
 }
+
+/** Marks the job as running before it is queued, so the page shows progress right away. */
+async function startJob({ ctx, projectKey }: Caller, job: Exclude<Job, { type: 'migrate' }>): Promise<null> {
+  await setJob(ctx.db, projectKey, { kind: job.type, state: 'running', at: ctx.now(), message: '' });
+  await enqueue([job]);
+  return null;
+}
+
+const toOffset = (value: unknown) => Math.max(0, Math.trunc(Number(value) || 0));
+
+const resolver = new Resolver();
