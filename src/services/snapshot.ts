@@ -41,3 +41,24 @@ export function takeSnapshot(ctx: Ctx, projectKey: string): Promise<Snapshot> {
     return snapshot;
   });
 }
+
+/**
+ * Writes the chain head to the ledger. This also runs when nothing changed, because each entry
+ * shows the chain was intact at that moment and can reveal the seed of a waiting sample.
+ */
+export async function anchorProject(
+  ctx: Ctx,
+  projectKey: string
+): Promise<{ snapshot: Snapshot; entry: AnchorEntry }> {
+  const snapshot = await takeSnapshot(ctx, projectKey);
+  const ledger = await ensureLedger(ctx.db, ctx.jira, projectKey);
+  const entry = await writeAnchor(ctx.db, ctx.jira, ledger, {
+    kind: 'head',
+    seq: snapshot.seq,
+    snapshotHash: snapshot.snapshotHash,
+    at: ctx.now()
+  });
+  // The first anchor is the strongest evidence of age, so later ones never replace it.
+  if (!snapshot.anchorRef) await setAnchorRef(ctx.db, projectKey, snapshot.seq, entry.historyId);
+  return { snapshot: { ...snapshot, anchorRef: snapshot.anchorRef ?? entry.historyId }, entry };
+}
