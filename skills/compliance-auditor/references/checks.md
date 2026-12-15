@@ -23,3 +23,14 @@
 | `same_team` | The approver and the implementer share a team |
 | `implementer_owns_policy` | The implementer owns the policy they had to follow |
 | `missing_evidence` | A description or an attachment is missing |
+
+## Missing evidence
+
+| Reason | In plain words |
+| --- | --- |
+| `non_human_actor` | An app or automation rule made the approval |
+| `approver_was_assignee` | The approver was assigned to the work before the approval |
+| `graph_consent_missing` | Nobody has connected Teamwork Graph yet |
+| `graph_expired` | The graph data is more than a day old |
+| `no_linked_prs` | No pull request is linked to the issue |
+| `no_teams_found` | One of the two people is on no visible team |
