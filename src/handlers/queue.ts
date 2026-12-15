@@ -36,3 +36,30 @@ async function migrate(): Promise<void> {
   await seedControls(forgeDb);
   await setMeta(forgeDb, 'schema', SCHEMA_VERSION);
 }
+
+async function runProjectJob(job: Exclude<Job, { type: 'migrate' }>, installation: string | undefined): Promise<void> {
+  const ctx = await createContext(installation);
+  const kind: JobState['kind'] = job.type;
+  const update = (state: JobState['state'], message: string) =>
+    setJob(ctx.db, job.projectKey, { kind, state, at: ctx.now(), message });
+
+  await update('running', '');
+  try {
+    if (job.type === 'seed') {
+      const { liveIssueKey } = await seedDemo(ctx, job.projectKey, job.accountId);
+      // The first run starts here too, so the project's own history is checked along with the demo.
+      await scanProject(ctx, job.projectKey);
+      await update('done', liveIssueKey);
+    } else if (job.type === 'unseed') {
+      await update('done', `${await removeDemo(ctx, job.projectKey)} demo tickets removed`);
+    } else {
+      const { scanned } = await scanProject(ctx, job.projectKey);
+      if (job.anchor) await anchorProject(ctx, job.projectKey);
+      await update('done', `${scanned} changes checked`);
+    }
+  } catch (error) {
+    console.error(`Job ${job.type} failed`, error);
+    const isExpected = error instanceof UserError || (error instanceof Error && error.name === 'JiraError');
+    await update('failed', isExpected ? (error as Error).message : 'Something went wrong. Try again.');
+  }
+}
