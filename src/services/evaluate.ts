@@ -216,3 +216,15 @@ function gateChanged(stored: unknown, gate: GateValue): boolean {
     current.engine !== gate.engine
   );
 }
+
+async function writeGates(ctx: Ctx, subjects: readonly Subject[], issues: readonly EvaluatedIssue[]): Promise<void> {
+  const pending = issues.filter(
+    ({ evidence, gate }, i) =>
+      !evidence.isFixture && !evidence.isDone && gateChanged(subjects[i]!.bundle.issue.properties?.[GATE_PROPERTY], gate)
+  );
+  for (let i = 0; i < pending.length; i += 8) {
+    await Promise.all(
+      pending.slice(i, i + 8).map(({ evidence, gate }) => writeGate(ctx.jira, evidence.issueId, gate))
+    );
+  }
+}
