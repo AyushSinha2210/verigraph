@@ -23,3 +23,32 @@ export function actorKind(user: RawUser | null | undefined): ActorKind {
       return 'unknown';
   }
 }
+
+export function sortHistories(histories: readonly RawHistory[]): RawHistory[] {
+  return [...histories].sort(
+    (a, b) => toEpoch(a.created) - toEpoch(b.created) || compareHistoryIds(a.id, b.id)
+  );
+}
+
+function normalise(status: string): string {
+  return status.trim().toLowerCase();
+}
+
+interface StatusMove {
+  index: number;
+  from: string;
+  to: string;
+}
+
+function statusMoves(histories: readonly RawHistory[]): StatusMove[] {
+  return histories.flatMap((history, index) =>
+    history.items
+      .filter((item) => item.field === 'status')
+      .map((item) => ({ index, from: normalise(item.fromString ?? ''), to: normalise(toLabel(item)) }))
+  );
+}
+
+interface AssigneeTimeline {
+  atApproval: string | null;
+  previous: string[];
+}
