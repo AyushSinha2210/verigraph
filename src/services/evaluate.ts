@@ -228,3 +228,65 @@ async function writeGates(ctx: Ctx, subjects: readonly Subject[], issues: readon
     );
   }
 }
+
+/** Evaluates a set of issues together. Approvals are saved first so that I4 sees the whole project. */
+export async function evaluateBatch(
+  ctx: Ctx,
+  projectKey: string,
+  settings: ProjectSettings,
+  bundles: readonly IssueBundle[]
+): Promise<BatchResult> {
+  if (bundles.length === 0) return { issues: [], affectedKeys: [], written: 0 };
+  const now = ctx.now();
+  const people = new Pseudonymiser(ctx.salt);
+  const controls = await loadControls(ctx.db, projectKey);
+  const pageAris = controls.flatMap(({ scope }) => (scope.policyPageAri ? [scope.policyPageAri] : []));
+  const { subjects, cache } = await buildSubjects(ctx, projectKey, settings, bundles, people, pageAris);
+
+  const before = await analyzeProject(ctx, projectKey, settings);
+  await saveEdges(
+    ctx.db,
+    projectKey,
+    subjects.map((item) => ({
+      evidence: item.evidence,
+      pullRequestIds: item.facts.pullRequests.value?.map((pr) => pr.id) ?? [],
+      deploymentIds: item.deploymentIds
+    }))
+  );
+  const after = await analyzeProject(ctx, projectKey, settings);
+
+  const keys = subjects.map((item) => item.evidence.issueKey);
+  const stored = await loadInputHashes(ctx.db, projectKey, keys);
+  const writes: EvaluationWrite[] = [];
+  const obsolete = new Map<string, string[]>();
+  const issues: EvaluatedIssue[] = [];
+
+  for (const item of subjects) {
+    const { evidence } = item;
+    const evaluations: Evaluation[] = [];
+    for (const scoped of controls) {
+      const { code } = scoped.control;
+      const storedHash = stored.get(`${evidence.issueKey}|${code}`);
+      if (!applies(scoped, evidence)) {
+        if (storedHash) obsolete.set(code, [...(obsolete.get(code) ?? []), evidence.issueKey]);
+        continue;
+      }
+      const policy = policyFor(scoped, item, cache, people);
+      const graph = evidence.isFixture ? after.demo : after.live;
+      const evaluation = evaluateControl({ control: scoped.control, evidence, facts: item.facts, policy, graph, now });
+      evaluations.push(evaluation);
+      const inputsHash = hashInputs(scoped, item, policy, evaluation);
+      if (storedHash !== inputsHash) writes.push(toWrite(projectKey, item, evaluation, inputsHash, now));
+    }
+    issues.push({ evidence, evaluations, gate: computeGate(evaluations, evidence.updatedAt, now) });
+  }
+
+  await registerActors(ctx.db, people, now);
+  await saveEvaluations(ctx.db, writes);
+  for (const [code, issueKeys] of obsolete) await deleteResults(ctx.db, projectKey, code, issueKeys);
+  await writeGates(ctx, subjects, issues);
+
+  const evaluated = new Set(keys);
+  const affectedKeys = (await affectedIssues(ctx, projectKey, before, after)).filter((key) => !evaluated.has(key));
+  return { issues, affectedKeys, written: writes.length };
+}
