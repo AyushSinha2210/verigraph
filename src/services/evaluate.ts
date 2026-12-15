@@ -74,3 +74,39 @@ function demoFacts(evidence: Evidence, fixture: Fixture, people: Pseudonymiser):
     approverTeams: facts.teamsOf(evidence.approval?.approverPs ?? null)
   };
 }
+
+async function buildSubjects(
+  ctx: Ctx,
+  projectKey: string,
+  settings: ProjectSettings,
+  bundles: readonly IssueBundle[],
+  people: Pseudonymiser,
+  pageAris: readonly string[]
+): Promise<{ subjects: Subject[]; cache: FactCache }> {
+  const fixtures = await loadFixtures(
+    ctx.db,
+    projectKey,
+    bundles.map((bundle) => bundle.issue.key)
+  );
+  const extracted = bundles.map((original) => {
+    const fixture = fixtures.get(original.issue.key) ?? null;
+    const bundle = fixture ? applyFixture(original, fixture, settings.approvedStatusNames[0]!) : original;
+    const evidence = extractEvidence(bundle.issue, bundle.histories, {
+      approvedStatusNames: settings.approvedStatusNames,
+      approverFieldId: settings.approverFieldId,
+      isFixture: fixture !== null,
+      pseudonym: (accountId) => people.of(accountId)
+    });
+    return { bundle: original, evidence, fixture };
+  });
+  const keys = extracted.filter((item) => !item.fixture).flatMap((item) => factSubjects(item.evidence));
+  const cache = await FactCache.load(ctx.db, [...keys, ...pageAris.map(subject.page)], ctx.now());
+  const subjects = extracted.map((item) => ({
+    ...item,
+    facts: item.fixture ? demoFacts(item.evidence, item.fixture, people) : realFacts(item.evidence, cache),
+    deploymentIds: item.fixture
+      ? []
+      : (cache.get<string[]>(subject.issue(item.evidence.issueId), 'deployments').value ?? [])
+  }));
+  return { subjects, cache };
+}
