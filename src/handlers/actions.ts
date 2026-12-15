@@ -129,3 +129,19 @@ export const evaluateIssueCompliance = action('issue', async (ctx, issueKey) => 
     }))
   };
 });
+
+export const gateCheck = action('issue', async (ctx, issueKey) => {
+  const leaves = await issueLeaves(ctx, issueKey);
+  const gate = computeGate(
+    leaves.map(({ controlCode, result, checks }) => ({ controlCode, result, checks })),
+    0,
+    ctx.now()
+  );
+  return {
+    ...(await envelope(ctx, projectOf(issueKey), leaves[0]!.isFixture, [])),
+    issueKey,
+    gate: gate.result,
+    reason: gate.summary || 'An independent approval is on record.',
+    failedControls: gate.controls
+  };
+});
