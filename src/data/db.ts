@@ -33,3 +33,19 @@ export function replaceRows(db: Db, table: string, columns: readonly string[], r
 export function insertRows(db: Db, table: string, columns: readonly string[], rows: readonly SqlValue[][]) {
   return writeRows(db, 'INSERT', table, columns, rows);
 }
+
+/** Runs a query with an IN list in chunks and joins the results. `sql` must contain `(?*)` once, last. */
+export async function queryIn<Row>(
+  db: Db,
+  sql: string,
+  before: SqlValue[],
+  values: readonly string[]
+): Promise<Row[]> {
+  const rows: Row[] = [];
+  for (let i = 0; i < values.length; i += 500) {
+    const chunk = values.slice(i, i + 500);
+    const expanded = sql.replace('(?*)', `(${chunk.map(() => '?').join(', ')})`);
+    rows.push(...(await db.query<Row>(expanded, [...before, ...chunk])));
+  }
+  return rows;
+}
