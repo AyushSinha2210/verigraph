@@ -260,3 +260,12 @@ describe('evidence and policy age', () => {
     expect(run('POLICY_AGE', { policy: makePolicy({ reviewedAt: null }) }).verdict).toBe('UNVERIFIED');
   });
 });
+
+describe('I4 approval graph', () => {
+  const graphOptions = { maxApproverShare: 0.6, minChangesForShare: 4 };
+  const edge = (pair: string, count = 1) => {
+    const [implementerPs, approverPs] = pair.split('>') as [string, string];
+    return { implementerPs, approverPs, count };
+  };
+  const analyze = (...edges: ReturnType<typeof edge>[]) => analyzeApprovals(edges, graphOptions);
+});
