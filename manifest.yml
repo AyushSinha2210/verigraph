@@ -48,3 +48,190 @@ modules:
   sql:
     - key: main
       engine: mysql
+
+  jira:projectPage:
+    - key: verigraph-page
+      title: VeriGraph
+      resource: ui/project
+      resolver:
+        function: resolver-fn
+
+  jira:issuePanel:
+    - key: verigraph-panel
+      title: VeriGraph
+      icon: resource:ui;icon.svg
+      resource: ui/panel
+      resolver:
+        function: resolver-fn
+
+  jira:customField:
+    - key: ledger-anchor
+      name: VeriGraph ledger anchor
+      description: Fingerprint of the latest audit snapshot. Only the VeriGraph app can write it.
+      type: string
+      readOnly: true
+
+  jira:workflowValidator:
+    - key: independent-approval
+      name: VeriGraph independent approval
+      description: Blocks the transition unless VeriGraph has proved an independent approval.
+      projectTypes:
+        - company-managed
+        - team-managed
+      # A string result blocks the move and is shown to the person. A missing or outdated gate also blocks.
+      expression: >-
+        issue.properties['verigraph.gate'] == null
+        ? 'VeriGraph has not checked this issue yet. Open its VeriGraph panel, then try again.'
+        : issue.updated.getTime() > issue.properties['verigraph.gate'].issueUpdated
+        ? 'This issue changed after the last VeriGraph check. Open its VeriGraph panel, then try again.'
+        : issue.properties['verigraph.gate'].result == 'PASS'
+        ? true
+        : 'VeriGraph blocked this move: ' + issue.properties['verigraph.gate'].summary + '.'
+      errorMessage: VeriGraph could not confirm an independent approval. Open the VeriGraph panel on this issue.
+
+  trigger:
+    - key: lifecycle
+      function: lifecycle-fn
+      events:
+        - avi:forge:installed:app
+        - avi:forge:upgraded:app
+    - key: issue-events
+      function: issue-events-fn
+      events:
+        - avi:jira:created:issue
+        - avi:jira:updated:issue
+        - avi:jira:deleted:issue
+      filter:
+        ignoreSelf: true
+
+  scheduledTrigger:
+    - key: daily
+      function: daily-fn
+      interval: day
+
+  consumer:
+    - key: jobs
+      queue: verigraph-jobs
+      function: jobs-fn
+
+  action:
+    - key: get-audit-readiness
+      name: Get audit readiness
+      function: readiness-fn
+      actionVerb: GET
+      description: >-
+        Returns the audit readiness score of a Jira project, with results per control and the
+        reasons some checks could not run. Use it for questions about overall compliance status.
+      inputs: &project-input
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: Key of the Jira project, for example PAY
+    - key: evaluate-issue-compliance
+      name: Evaluate issue compliance
+      function: evaluate-issue-fn
+      actionVerb: GET
+      description: >-
+        Returns the stored result of every independence check for one Jira issue. Use it to explain
+        why a change passed, failed or could not be verified.
+      inputs: &issue-input
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: Key of the Jira issue, for example PAY-12
+    - key: list-failing-controls
+      name: List failing controls
+      function: failing-controls-fn
+      actionVerb: GET
+      description: >-
+        Lists the changes in a Jira project that fail a control or have drifted, with the reason for
+        each. Use it to find separation of duties violations, approval rings and missing evidence.
+      inputs: *project-input
+    - key: draw-audit-sample
+      name: Get audit sample
+      function: audit-sample-fn
+      actionVerb: GET
+      description: >-
+        Returns the latest audit sample of a Jira project with its population hash and seed, so an
+        auditor can derive the same sample again. It does not create a new sample.
+      inputs: *project-input
+    - key: gate-check
+      name: Gate check
+      function: gate-check-fn
+      actionVerb: GET
+      description: >-
+        Tells whether one Jira issue has a proven independent approval and may be released. Returns
+        PASS or FAIL with the reason. Use it before merging or deploying a change.
+      inputs: *issue-input
+
+  rovo:skill:
+    - key: compliance-auditor
+      source:
+        dir: skills/compliance-auditor
+      dependencies:
+        tools:
+          - get-audit-readiness
+          - evaluate-issue-compliance
+          - list-failing-controls
+          - draw-audit-sample
+
+  rovo:agent:
+    - key: verigraph-auditor
+      name: VeriGraph Auditor
+      description: Answers questions about approval independence and cites verifiable evidence.
+      prompt: |
+        You help teams and auditors understand whether change approvals in Jira were independent.
+
+        Use only the results your actions return. Never guess a verdict, a reason or a person.
+        Give the snapshot number and the first 12 characters of snapshotHash for every claim.
+        PASS, FAIL, DRIFT and UNVERIFIED are different results. UNVERIFIED means the evidence is
+        missing. Say why it is missing, and never describe it as a pass or as a failure.
+        When isFixture is true, say that the result is demo data.
+        People are shown as pseudonyms. Do not try to work out who they are.
+        You cannot change anything. When asked to fix a finding, draft the text of a remediation
+        ticket and tell the person to press "Create remediation" in the issue's VeriGraph panel.
+      conversationStarters:
+        - Find separation of duties violations in this project
+        - How ready is this project for an audit?
+        - Why did this issue fail its approval check?
+      actions:
+        - get-audit-readiness
+        - evaluate-issue-compliance
+        - list-failing-controls
+        - draw-audit-sample
+      skills:
+        - compliance-auditor
+
+  rovo:mcp:
+    - key: verigraph-mcp
+      name: VeriGraph
+      tools:
+        - gate-check
+        - get-audit-readiness
+        - list-failing-controls
+
+  function:
+    - key: resolver-fn
+      handler: index.resolverHandler
+    - key: lifecycle-fn
+      handler: index.onLifecycle
+    - key: issue-events-fn
+      handler: index.onIssueEvent
+    - key: daily-fn
+      handler: index.onDaily
+      timeoutSeconds: 300
+    - key: jobs-fn
+      handler: index.jobConsumer
+      timeoutSeconds: 900
+    - key: readiness-fn
+      handler: index.getAuditReadiness
+    - key: evaluate-issue-fn
+      handler: index.evaluateIssueCompliance
+    - key: failing-controls-fn
+      handler: index.listFailingControls
+    - key: audit-sample-fn
+      handler: index.drawAuditSample
+    - key: gate-check-fn
+      handler: index.gateCheck
