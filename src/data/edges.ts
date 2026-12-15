@@ -67,3 +67,19 @@ export async function countEdges(
     count: Number(row.n)
   }));
 }
+
+export async function issuesBetween(
+  db: Db,
+  projectKey: string,
+  implementerPs: string,
+  approverPs: string,
+  isFixture: boolean
+): Promise<string[]> {
+  const rows = await db.query<{ issue_key: string }>(
+    `SELECT issue_key FROM change_edges
+     WHERE project_key = ? AND implementer_ps = ? AND approver_ps = ? AND is_fixture = ?
+     ORDER BY issue_key`,
+    [projectKey, implementerPs, approverPs, isFixture ? 1 : 0]
+  );
+  return rows.map((row) => row.issue_key);
+}
