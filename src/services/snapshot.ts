@@ -19,3 +19,25 @@ import {
 import { ENGINE_VERSION } from '../engine/types';
 import { ensureLedger, getLedger, readAnchors, writeAnchor } from '../jira/ledger';
 import { type Ctx, UserError } from './context';
+
+/** Adds a chain link only when a result changed, so quiet days cost no storage. */
+export function takeSnapshot(ctx: Ctx, projectKey: string): Promise<Snapshot> {
+  return withProjectLock(ctx.db, projectKey, ctx.now(), async () => {
+    const previous = await latestSnapshot(ctx.db, projectKey);
+    const leaves = await currentLeaves(ctx.db, projectKey);
+    const root = merkleRoot(leaves.map((slot) => slot.leafHash));
+    if (previous?.merkleRoot === root) return previous;
+
+    const link = {
+      seq: (previous?.seq ?? 0) + 1,
+      projectKey,
+      prevHash: previous?.snapshotHash ?? GENESIS_HASH,
+      merkleRoot: root,
+      createdAt: ctx.now(),
+      engineVersion: ENGINE_VERSION
+    };
+    const snapshot = { ...link, snapshotHash: hashLink(link), leafCount: leaves.length, anchorRef: null };
+    await insertSnapshot(ctx.db, snapshot, leaves);
+    return snapshot;
+  });
+}
