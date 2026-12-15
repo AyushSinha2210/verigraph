@@ -32,3 +32,17 @@ export async function registerActors(db: Db, pseudonymiser: Pseudonymiser, now: 
       ])
   );
 }
+
+export async function findActors(db: Db, pseudonyms: readonly string[]): Promise<ActorRow[]> {
+  const rows = await queryIn<{ pseudonym: string; account_id: string; is_demo: number }>(
+    db,
+    'SELECT pseudonym, account_id, is_demo FROM actor_map WHERE pseudonym IN (?*)',
+    [],
+    [...new Set(pseudonyms)]
+  );
+  return rows.map((row) => ({
+    pseudonym: row.pseudonym,
+    accountId: row.account_id,
+    isDemo: Number(row.is_demo) === 1
+  }));
+}
