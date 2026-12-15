@@ -7,3 +7,83 @@ import { useAction, useLoad } from '../lib/hooks';
 import type { TabProps } from './App';
 
 const DAY = 86_400_000;
+
+function CommitForm({ state, onDone }: { state: TabProps['state']; onDone: () => void }) {
+  const overview = useLoad(() => call('overview'), []);
+  const [form, setForm] = useState({
+    controlCode: 'CC8.1-APPROVAL',
+    from: toDateInput(Date.now() - 90 * DAY),
+    to: toDateInput(Date.now()),
+    size: '5',
+    includeFixtures: state.liveIssueKey !== null,
+    auditorSeed: ''
+  });
+  const { busy, error, run } = useAction();
+  const set = (change: Partial<typeof form>) => setForm((current) => ({ ...current, ...change }));
+
+  const commit = async () => {
+    await call('commitSample', {
+      controlCode: form.controlCode,
+      from: fromDateInput(form.from) ?? NaN,
+      to: fromDateInput(form.to, true) ?? NaN,
+      size: Number(form.size),
+      includeFixtures: form.includeFixtures,
+      auditorSeed: form.auditorSeed.trim() || null
+    });
+    onDone();
+  };
+
+  return (
+    <form
+      class="form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void run('commit', commit);
+      }}
+    >
+      <label>
+        Control
+        <select value={form.controlCode} onChange={(event) => set({ controlCode: event.currentTarget.value })}>
+          {overview.data?.controls.map(({ control }) => (
+            <option value={control.code}>
+              {control.code}: {control.title}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Approved from
+        <input type="date" value={form.from} onInput={(event) => set({ from: event.currentTarget.value })} />
+      </label>
+      <label>
+        Approved to
+        <input type="date" value={form.to} onInput={(event) => set({ to: event.currentTarget.value })} />
+      </label>
+      <label>
+        Sample size
+        <input type="number" min="1" max="100" value={form.size} onInput={(event) => set({ size: event.currentTarget.value })} />
+      </label>
+      <label>
+        Auditor’s seed (optional)
+        <input
+          type="text"
+          value={form.auditorSeed}
+          placeholder="Leave empty to use the next ledger entry"
+          onInput={(event) => set({ auditorSeed: event.currentTarget.value })}
+        />
+      </label>
+      <label class="check">
+        <input
+          type="checkbox"
+          checked={form.includeFixtures}
+          onChange={(event) => set({ includeFixtures: event.currentTarget.checked })}
+        />
+        Include demo data
+      </label>
+      <Button primary busy={busy !== null} onClick={() => run('commit', commit)}>
+        Commit population
+      </Button>
+      {error && <Notice tone="error">{error}</Notice>}
+    </form>
+  );
+}
