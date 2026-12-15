@@ -473,3 +473,23 @@ describe('audit samples', () => {
     await expect(commitSample(ctx, PROJECT, { ...request, to: request.from + 1 })).rejects.toThrow('No approved');
   });
 });
+
+describe('privacy', () => {
+  it('erases closed accounts, keeps proofs valid and never maps them again', async () => {
+    const key = approvedChange('ana', 'ben');
+    await evaluate(key);
+    await anchorProject(ctx, PROJECT);
+    const ana = new Pseudonymiser(ctx.salt).of('acc-ana');
+
+    const report = await reportPersonalData(ctx, async (accounts) => {
+      expect(accounts.map((account) => account.accountId).sort()).toEqual(['acc-ana', 'acc-ben']);
+      return [{ accountId: 'acc-ana', status: 'closed' }];
+    });
+    expect(report).toEqual({ erased: 1 });
+    expect(await findActors(ctx.db, [ana])).toEqual([]);
+    expect((await verifyProject(ctx, PROJECT)).ok).toBe(true);
+
+    await scanProject(ctx, PROJECT);
+    expect(await findActors(ctx.db, [ana])).toEqual([]);
+  });
+});
