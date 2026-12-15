@@ -50,3 +50,20 @@ export async function loadPack(): Promise<AuditPack> {
   }
   return pack;
 }
+
+export async function downloadPack(pack: AuditPack): Promise<void> {
+  const response = await fetch('./verify.html');
+  if (!response.ok) throw new Error('The offline verifier could not be loaded. Reload the page and try again.');
+  const zip = createZip({
+    'pack.json': JSON.stringify(pack, null, 2),
+    'results.csv': packToCsv(pack),
+    'verify.html': await response.text(),
+    'README.txt': INSTRUCTIONS
+  });
+  const url = URL.createObjectURL(new Blob([zip as Uint8Array<ArrayBuffer>], { type: 'application/zip' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `verigraph-${pack.projectKey}-${new Date(pack.generatedAt).toISOString().slice(0, 10)}.zip`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
