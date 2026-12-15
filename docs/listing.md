@@ -28,3 +28,15 @@ VeriGraph reads who approved each change from Jira's own history. It finds self-
 | How are closed accounts handled? | Accounts are reported to Atlassian every seven days. The account ID of a closed account is deleted |
 | What can the app change in Jira? | It creates demo, ledger and remediation issues, writes its own issue property and its own custom field, and deletes demo issues on request |
 | Are comments or descriptions stored? | No. The app only records whether a description exists |
+
+## Scopes
+
+| Scope | Used for |
+| --- | --- |
+| `read:jira-work` | Issues, changelogs, statuses and permission checks |
+| `write:jira-work` | Gate property, demo tickets, ledger issue and remediation tickets |
+| `read:jira-user` | Telling people from apps, and showing names |
+| `write:app-data:jira` | The app's read-only ledger field |
+| `storage:app` | Forge SQL and the secret salt |
+| `report:personal-data` | Reporting stored accounts to Atlassian |
+| `read:graph:*` | Teams, pull requests, deployments and policy owners |
