@@ -309,3 +309,11 @@ describe('I4 approval graph', () => {
     expect(performance.now() - started).toBeLessThan(1000);
   });
 });
+
+describe('evaluation', () => {
+  it('lets the worst check decide', () => {
+    const order: Verdict[] = ['PASS', 'UNVERIFIED', 'DRIFT', 'FAIL'];
+    order.forEach((verdict, i) => expect(worstVerdict(order.slice(0, i + 1))).toBe(verdict));
+    expect(worstVerdict([])).toBe('UNVERIFIED');
+  });
+});
