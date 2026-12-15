@@ -70,3 +70,60 @@ function Coverage({ rows }: { rows: readonly CoverageRow[] }) {
     </Table>
   );
 }
+
+export function OverviewTab({ state, version, refresh }: TabProps) {
+  const { data, error, reload } = useLoad(() => call('overview'), [version]);
+  const [choice, setChoice] = useState<boolean | null>(null);
+  const { busy, error: scanError, run } = useAction();
+  if (error) return <Notice tone="error">{error}</Notice>;
+  if (!data) return <Loading label="Adding up the results" />;
+
+  const demo = choice ?? (data.live.percent === null && data.demo.percent !== null);
+  const coverage = demo ? data.coverage.demo : data.coverage.live;
+  return (
+    <>
+      {state.liveIssueKey && <LiveStep issueKey={state.liveIssueKey} status={state.settings!.approvedStatusNames[0]!} />}
+      <Section
+        title="Audit readiness"
+        actions={
+          <>
+            {data.demo.percent !== null && <LaneSwitch demo={demo} onChange={setChoice} />}
+            {state.isAdmin && (
+              <Button busy={busy !== null} onClick={() => run('scan', () => call('scan').then(refresh))}>
+                Check now
+              </Button>
+            )}
+          </>
+        }
+      >
+        {scanError && <Notice tone="error">{scanError}</Notice>}
+        <Score readiness={demo ? data.demo : data.live} snapshot={data.snapshot} />
+      </Section>
+      <Section title="Controls">
+        <Table head={['Control', 'What it requires', 'Results']}>
+          {data.controls
+            .filter((row) => row.scope.isEnabled)
+            .map((row) => (
+              <tr>
+                <th scope="row">
+                  {row.control.code}
+                  <span class="hint block">{row.control.framework}</span>
+                </th>
+                <td>{row.control.title}</td>
+                <td>
+                  <VerdictBar counts={demo ? row.demo : row.live} />
+                </td>
+              </tr>
+            ))}
+        </Table>
+      </Section>
+      <Section
+        title="Evidence coverage"
+        hint="Unverified means the evidence is missing. VeriGraph never counts it as a pass. Teams, pull requests and policy owners come from Teamwork Graph, which needs your permission."
+        actions={!demo && <GraphConnect onDone={reload} />}
+      >
+        {coverage.length > 0 ? <Coverage rows={coverage} /> : <p class="hint">There are no results to explain yet.</p>}
+      </Section>
+    </>
+  );
+}
