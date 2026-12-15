@@ -18,3 +18,14 @@ export interface ProjectStatus {
   name: string;
   category: string;
 }
+
+export async function fetchStatuses(jira: Jira, projectKey: string): Promise<ProjectStatus[]> {
+  const types = await jira.request<
+    { subtask: boolean; statuses: { name: string; statusCategory?: { key: string } }[] }[]
+  >('GET', `/rest/api/3/project/${encodeURIComponent(projectKey)}/statuses`);
+  const byName = new Map<string, string>();
+  for (const type of types) {
+    for (const status of type.statuses) byName.set(status.name, status.statusCategory?.key ?? '');
+  }
+  return [...byName].map(([name, category]) => ({ name, category }));
+}
