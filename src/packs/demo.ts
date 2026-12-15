@@ -104,3 +104,17 @@ export function buildFixtures(approvedStatus: string, now: number): Fixture[] {
 }
 
 export const LIVE_TICKET_SUMMARY = 'Your live ticket: approve this yourself';
+
+/** Presents a fixture's made-up graph data in the same form as cached Teamwork Graph facts. */
+export function fixtureFacts(fixture: Fixture, pseudonym: (accountId: string) => string) {
+  const fetchedAt = fixture.policy.reviewedAt;
+  const teamsByPs = new Map(Object.entries(fixture.teams).map(([account, teams]) => [pseudonym(account), teams]));
+  const known = <T>(value: T): Fact<T> => ({ status: 'ok', value, fetchedAt });
+  return {
+    pullRequests: known<PullRequest[]>(
+      fixture.pullRequests.map((pr) => ({ id: pr.id, authorPs: pseudonym(pr.author) }))
+    ),
+    teamsOf: (ps: string | null) => known(teamsByPs.get(ps ?? '') ?? []),
+    custody: known<PolicyCustody>({ owners: fixture.policy.owners.map(pseudonym), contributors: [] })
+  };
+}
