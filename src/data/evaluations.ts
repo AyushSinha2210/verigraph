@@ -139,3 +139,31 @@ export interface OutcomeGroup {
   checks: CompactCheck[];
   count: number;
 }
+
+/**
+ * One small result set feeds the score, the control matrix and the coverage panel.
+ * Open changes that are still waiting for approval are not findings yet, so they are left out.
+ */
+export async function groupOutcomes(db: Db, projectKey: string): Promise<OutcomeGroup[]> {
+  const rows = await db.query<{
+    control_code: string;
+    result: Verdict;
+    is_fixture: number;
+    checks_json: string;
+    n: number | string;
+  }>(
+    `SELECT e.control_code, e.result, e.is_fixture, e.checks_json, COUNT(*) AS n
+     FROM evaluations e
+     LEFT JOIN change_edges c ON c.project_key = e.project_key AND c.issue_key = e.issue_key
+     WHERE e.project_key = ? AND (e.is_done = 1 OR e.is_fixture = 1 OR c.issue_key IS NOT NULL)
+     GROUP BY e.control_code, e.result, e.is_fixture, e.checks_json`,
+    [projectKey]
+  );
+  return rows.map((row) => ({
+    controlCode: row.control_code,
+    result: row.result,
+    isFixture: Number(row.is_fixture) === 1,
+    checks: JSON.parse(row.checks_json) as CompactCheck[],
+    count: Number(row.n)
+  }));
+}
