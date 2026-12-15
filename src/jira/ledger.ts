@@ -100,3 +100,18 @@ async function findEntry(jira: Jira, ledger: Ledger, text: string): Promise<Anch
   }
   return null;
 }
+
+/** Returns false when the field cannot be used here, so the caller can fall back to the summary. */
+async function writeField(db: Db, jira: Jira, ledger: Ledger, text: string): Promise<boolean> {
+  const fieldId = await ledgerFieldId(db, jira);
+  if (!fieldId) return false;
+  try {
+    await jira.request('PUT', `/rest/api/3/app/field/${fieldId}/value?generateChangelog=true`, {
+      updates: [{ issueIds: [Number(ledger.issueId)], value: text }]
+    });
+    return true;
+  } catch (error) {
+    if (error instanceof JiraError && error.status < 500) return false;
+    throw error;
+  }
+}
