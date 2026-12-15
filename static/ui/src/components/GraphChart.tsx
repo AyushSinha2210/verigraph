@@ -81,3 +81,81 @@ function Legend({ edges }: { edges: readonly GraphEdge[] }) {
     </ul>
   );
 }
+
+export function GraphChart({ graph }: { graph: ApprovalGraph }) {
+  const [active, setActive] = useState<GraphEdge | null>(null);
+  const name = (person: string) => nameOf(graph.names, person);
+  const people = [...new Set(graph.edges.flatMap((edge) => [edge.implementerPs, edge.approverPs]))].sort((a, b) =>
+    name(a).localeCompare(name(b))
+  );
+  const points = layout(people);
+  const describe = (edge: GraphEdge) =>
+    `${name(edge.approverPs)} approved ${plural(edge.count, 'change')} by ${name(edge.implementerPs)}. ${
+      edge.flag ? REASONS[edge.flag] : 'No pattern found.'
+    }${edge.sameTeam ? ' They share a team.' : ''}`;
+  // Flagged lines are drawn last so that ordinary ones never cover them.
+  const edges = [...graph.edges].sort((a, b) => Number(a.flag !== null) - Number(b.flag !== null));
+
+  return (
+    <figure class="graph">
+      <Legend edges={edges} />
+      <div class="graph-scroll">
+        <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="group" aria-label="Who approves whose changes">
+          <defs>
+            {TONES.map(({ tone }) => (
+              <Marker tone={tone} />
+            ))}
+          </defs>
+          {edges.map((edge) => {
+            const { path, label } = edgePath(points.get(edge.implementerPs)!, points.get(edge.approverPs)!);
+            const tone = toneOf(edge);
+            const faded = active !== null && active !== edge;
+            return (
+              <g
+                class={faded ? 'faded' : undefined}
+                tabIndex={0}
+                role="img"
+                aria-label={describe(edge)}
+                onPointerEnter={() => setActive(edge)}
+                onPointerLeave={() => setActive(null)}
+                onFocus={() => setActive(edge)}
+                onBlur={() => setActive(null)}
+              >
+                <path d={path} class="edge-hit" />
+                <path
+                  d={path}
+                  class={`edge edge-${tone} ${edge.sameTeam ? 'edge-team' : ''}`}
+                  stroke-width={Math.min(2 + (edge.count - 1) * 0.75, 6)}
+                  marker-end={`url(#arrow-${tone})`}
+                />
+                {edge.count > 1 && (
+                  <text x={label.x} y={label.y} class="edge-count">
+                    {edge.count}
+                  </text>
+                )}
+              </g>
+            );
+          })}
+          {people.map((person) => {
+            const { x, y } = points.get(person)!;
+            const side = Math.abs(x - WIDTH / 2) < 110 ? 'middle' : x > WIDTH / 2 ? 'start' : 'end';
+            const offset = side === 'middle' ? 0 : side === 'start' ? NODE + 7 : -(NODE + 7);
+            const lift = side !== 'middle' ? 4 : y < HEIGHT / 2 ? -(NODE + 8) : NODE + 18;
+            const related = !active || active.implementerPs === person || active.approverPs === person;
+            return (
+              <g class={related ? undefined : 'faded'}>
+                <circle cx={x} cy={y} r={NODE} class="node" />
+                <text x={x + offset} y={y + lift} text-anchor={side} class="node-name">
+                  {name(person)}
+                </text>
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+      <figcaption aria-live="polite">
+        {active ? describe(active) : 'Each arrow points from the person who did the work to the person who approved it.'}
+      </figcaption>
+    </figure>
+  );
+}
