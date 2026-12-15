@@ -10,3 +10,18 @@ export class LockedError extends Error {
     this.name = 'LockedError';
   }
 }
+
+/** The primary key makes the insert atomic: of two callers, only one can create the row. */
+async function acquire(db: Db, key: string, now: number): Promise<void> {
+  const holder = await getMeta(db, key);
+  if (holder !== null) {
+    if (now - Number(holder) < STALE_MS) throw new LockedError();
+    await db.query('DELETE FROM app_meta WHERE meta_key = ? AND meta_value = ?', [key, holder]);
+  }
+  try {
+    await insertRows(db, 'app_meta', ['meta_key', 'meta_value'], [[key, String(now)]]);
+  } catch (error) {
+    if ((await getMeta(db, key)) !== null) throw new LockedError();
+    throw error;
+  }
+}
