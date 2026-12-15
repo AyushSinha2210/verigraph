@@ -72,3 +72,11 @@ describe('graph client', () => {
     await expect(replay(consent).client.connect()).rejects.toBe(consent);
   });
 });
+
+describe('graph queries', () => {
+  it.each(Object.entries(QUERIES))('%s has a prefixed name, paging and the page limit', (_name, { query }) => {
+    expect(query).toMatch(/^query verigraph_\w+\(/);
+    expect(query).toContain('first: 25');
+    expect(query).toContain('pageInfo { hasNextPage endCursor }');
+  });
+});
