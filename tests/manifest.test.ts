@@ -60,4 +60,20 @@ describe('workflow validator expression', () => {
   /** The expression only uses syntax that Jira expressions share with JavaScript. */
   const validate = (gate: unknown) =>
     new Function('issue', `return ${expression}`)({ updated, properties: { 'verigraph.gate': gate } });
+
+  it('blocks when the gate is missing', () => {
+    expect(validate(null)).toContain('has not checked');
+  });
+
+  it('blocks when the issue changed after the check', () => {
+    expect(validate({ result: 'PASS', issueUpdated: 999 })).toContain('changed after');
+  });
+
+  it('blocks a failed gate and repeats its reason', () => {
+    expect(validate({ result: 'FAIL', issueUpdated: 1000, summary: 'nobody is assigned' })).toContain('nobody is assigned');
+  });
+
+  it('allows only a current pass', () => {
+    expect(validate({ result: 'PASS', issueUpdated: 1000 })).toBe(true);
+  });
 });
