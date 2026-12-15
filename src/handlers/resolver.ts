@@ -247,3 +247,11 @@ define('tamper', 'admin', async (caller, input) => {
   else await undoTamper(caller.ctx, caller.projectKey);
   return null;
 });
+
+define('eraseActor', 'admin', async ({ ctx }, input) => {
+  const [actor] = await findActors(ctx.db, [String(input?.pseudonym)]);
+  // Real people are erased when Atlassian reports a closed account, not at one admin's choice.
+  if (!actor?.isDemo) throw new UserError('Only demo people can be erased by hand.');
+  await eraseActor(ctx.db, actor.pseudonym, ctx.now());
+  return null;
+});
