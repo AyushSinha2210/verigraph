@@ -136,3 +136,26 @@ describe('evaluating real issues', () => {
     expect(await resultOf(key, 'A.5.3-TEAMS')).toBeUndefined();
   });
 });
+
+describe('graph facts', () => {
+  const teams = (name: string, value: string[]) => ({
+    subjectKey: subject.user(new Pseudonymiser(ctx.salt).of(`acc-${name}`)),
+    factType: 'teams' as const,
+    status: 'ok' as const,
+    value
+  });
+
+  it('turn an unverified team check into a failure, and expire after a day', async () => {
+    const key = approvedChange('ana', 'ben');
+    await evaluate(key);
+    expect(await resultOf(key, 'A.5.3-TEAMS')).toMatchObject({ result: 'UNVERIFIED' });
+
+    await saveFacts(ctx.db, [teams('ana', ['t1']), teams('ben', ['t1'])], 'p_viewer', ctx.now());
+    await evaluate(key);
+    expect((await resultOf(key, 'A.5.3-TEAMS'))?.result).toBe('FAIL');
+
+    ctx.jira.clock += FACT_TTL_MS + 1;
+    await evaluate(key);
+    expect((await resultOf(key, 'A.5.3-TEAMS'))?.checks[0]?.reason).toBe('graph_expired');
+  });
+});
