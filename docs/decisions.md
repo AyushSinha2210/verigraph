@@ -22,3 +22,20 @@ The build follows the *Architecture & Build Plan v2*. This page lists where it d
 - Moving a change back to an earlier status withdraws its approval.
 - A tombstone stops an erased person from being mapped again when old changes are rescanned.
 - `npm run preview` runs the app without an Atlassian site.
+
+## Facts confirmed in Atlassian's documentation on 15 December 2026
+
+- Teamwork Graph can only be called as a user.
+- Curated queries return at most 25 rows per page.
+- Issue events can arrive up to three minutes late.
+- Apps that store account IDs must report them every seven days.
+- Expression validators can read issue properties and can return their own message.
+
+## Still open
+
+These need an Atlassian account, a decision or the official contest rules:
+
+- Register the app, deploy it and go through the checks in [setup.md](setup.md).
+- Read the Devpost rules on prize limits, repository access and any disclosure requirements.
+- Confirm whether a Marketplace listing disables install links. Until then, register two apps: one for judges and one for the listing.
+- Submit the listing, record the video and complete the Devpost form.
