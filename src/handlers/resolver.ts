@@ -127,3 +127,25 @@ async function startJob({ ctx, projectKey }: Caller, job: Exclude<Job, { type: '
 const toOffset = (value: unknown) => Math.max(0, Math.trunc(Number(value) || 0));
 
 const resolver = new Resolver();
+
+/** Wraps each call with identity, permission and error handling, so no handler can leave one out. */
+function define<Name extends ApiName>(
+  name: Name,
+  access: Access,
+  handle: (caller: Caller, input: Api[Name][0]) => Promise<Api[Name][1]>
+): void {
+  resolver.define(name, async (request: unknown): Promise<ApiResult<Name>> => {
+    const { payload } = request as ForgeRequest;
+    try {
+      const caller = await identify(request as ForgeRequest);
+      await authorise(caller, access);
+      return { ok: true, data: await handle(caller, payload as Api[Name][0]) };
+    } catch (error) {
+      // Forge opens its consent screen when it receives this error, so it must not be swallowed.
+      if (error instanceof Error && error.name === 'NEEDS_AUTHENTICATION_ERR') throw error;
+      if (error instanceof UserError || error instanceof ForbiddenError || error instanceof LockedError) return { ok: false, error: error.message };
+      console.error(`Call ${name} failed`, error);
+      return { ok: false, error: 'VeriGraph could not finish this. Try again in a moment.' };
+    }
+  });
+}
