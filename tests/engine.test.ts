@@ -335,3 +335,11 @@ describe('evaluation', () => {
     expect(new Set(CONTROLS.map((control) => control.clause))).toEqual(new Set(['CC8.1', 'A.5.3', 'A.8.32']));
   });
 });
+
+describe('release gate', () => {
+  const evaluation = (id: CheckId, verdict: Verdict, reason: 'same_team' | 'approval_pending' | null = null) => ({
+    controlCode: `C-${id}`,
+    result: verdict,
+    checks: [{ id, verdict, reason }]
+  });
+});
