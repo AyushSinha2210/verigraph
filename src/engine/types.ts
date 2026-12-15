@@ -64,3 +64,19 @@ export interface Approval {
 }
 
 export type EvidenceGate = 'description' | 'attachment' | 'linked_issue' | 'fix_version';
+
+export interface Evidence {
+  issueId: string;
+  issueKey: string;
+  issueType: string;
+  updatedAt: number;
+  isDone: boolean;
+  implementerPs: Ps | null;
+  implementerAtApprovalPs: Ps | null;
+  priorAssigneePs: Ps[];
+  approval: Approval | null;
+  /** Why there is no usable approval, when the changelog shows one that cannot count. */
+  approvalProblem: 'non_human_actor' | 'unknown_actor_type' | 'approval_withdrawn' | null;
+  gates: Record<EvidenceGate, boolean>;
+  isFixture: boolean;
+}
