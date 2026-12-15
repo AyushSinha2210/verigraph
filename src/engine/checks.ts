@@ -94,3 +94,14 @@ function teamIndependence({ evidence, facts }: CheckInput): Outcome {
   const shared = facts.implementerTeams.value!.filter((team) => approverTeams.has(team));
   return shared.length > 0 ? outcome('FAIL', 'same_team', { teams: shared }) : pass;
 }
+
+/** I4: this approval is not part of a ring, a short cycle or an approver monopoly. */
+function noApprovalRing({ evidence, graph }: CheckInput): Outcome {
+  const missing = missingParty(evidence);
+  if (missing) return missing;
+  const finding = graph.flagged.get(edgeId(implementerOf(evidence)!, evidence.approval!.approverPs));
+  if (!finding) return pass;
+  const detail: NonNullable<CheckResult['detail']> = { actors: finding.actors };
+  if (finding.share !== undefined) detail.sharePercent = Math.round(finding.share * 100);
+  return outcome('FAIL', finding.reason, detail);
+}
