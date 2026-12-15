@@ -44,3 +44,6 @@ function createJira(as: 'asApp' | 'asUser'): Jira {
     }
   };
 }
+
+export const jiraAsApp = createJira('asApp');
+export const jiraAsUser = createJira('asUser');
