@@ -45,3 +45,25 @@ export async function saveEdges(db: Db, projectKey: string, items: readonly Edge
   await queryIn(db, 'DELETE FROM change_edges WHERE project_key = ? AND issue_key IN (?*)', [projectKey], stale);
   await replaceRows(db, 'change_edges', COLUMNS, rows);
 }
+
+/** The database does the grouping, so the ring search only sees one row per pair of people. */
+export async function countEdges(
+  db: Db,
+  projectKey: string,
+  isFixture: boolean,
+  since: number
+): Promise<EdgeCount[]> {
+  const rows = await db.query<{ implementer_ps: string; approver_ps: string; n: number | string }>(
+    `SELECT implementer_ps, approver_ps, COUNT(*) AS n
+     FROM change_edges
+     WHERE project_key = ? AND is_fixture = ? AND (approved_at IS NULL OR approved_at >= ?)
+     GROUP BY implementer_ps, approver_ps
+     ORDER BY implementer_ps, approver_ps`,
+    [projectKey, isFixture ? 1 : 0, since]
+  );
+  return rows.map((row) => ({
+    implementerPs: row.implementer_ps,
+    approverPs: row.approver_ps,
+    count: Number(row.n)
+  }));
+}
