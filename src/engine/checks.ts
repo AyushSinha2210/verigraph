@@ -81,3 +81,16 @@ function notSelfReviewed({ evidence, facts }: CheckInput): Outcome {
   if (pullRequests.some((pr) => pr.authorPs === null)) return outcome('UNVERIFIED', 'pr_author_unresolved');
   return pass;
 }
+
+/** I3: the approver shares no team with the implementer. */
+function teamIndependence({ evidence, facts }: CheckInput): Outcome {
+  const missing = missingParty(evidence);
+  if (missing) return missing;
+  const unavailable =
+    unusable(facts.implementerTeams, 'no_teams_found') ?? unusable(facts.approverTeams, 'no_teams_found');
+  if (unavailable) return unavailable;
+
+  const approverTeams = new Set(facts.approverTeams.value);
+  const shared = facts.implementerTeams.value!.filter((team) => approverTeams.has(team));
+  return shared.length > 0 ? outcome('FAIL', 'same_team', { teams: shared }) : pass;
+}
