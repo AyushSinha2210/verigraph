@@ -177,3 +177,22 @@ describe('scanning', () => {
     expect(ctx.jira.calls).toEqual([]);
   });
 });
+
+describe('demo data', () => {
+  it('produces every headline finding through the normal engine', async () => {
+    await seedDemo(ctx, PROJECT, 'acc-me');
+    const reasons = new Set((await listFailing(ctx.db, PROJECT, 100)).flatMap((item) => item.reasons));
+    for (const reason of [
+      'approver_is_implementer',
+      'reciprocal_approvals',
+      'approver_concentration',
+      'missing_evidence',
+      'policy_stale',
+      'same_team'
+    ]) {
+      expect(reasons).toContain(reason);
+    }
+    const groups = await groupOutcomes(ctx.db, PROJECT);
+    expect(groups.some((group) => group.checks.some(([, , reason]) => reason === 'non_human_actor'))).toBe(true);
+  });
+});
