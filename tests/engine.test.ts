@@ -196,4 +196,51 @@ describe('graph checks', () => {
     'rate_limited',
     'error'
   ];
+
+  it.each(unusable)('never pass when the fact is %s', (status) => {
+    const facts = { pullRequests: missing<never>(status), implementerTeams: missing<never>(status), approverTeams: missing<never>(status) };
+    const policy = makePolicy({ custody: missing(status) });
+    for (const id of ['I2', 'I3', 'I5'] as const) {
+      const result = run(id, { facts, policy });
+      expect(result.verdict).toBe('UNVERIFIED');
+      expect(result.reason).toBeTruthy();
+    }
+  });
+
+  it('I2 fails when the approver wrote one of several pull requests', () => {
+    const value = [
+      { id: 'a', authorPs: 'p_ana' },
+      { id: 'b', authorPs: 'p_ben' }
+    ];
+    expect(run('I2', { facts: makeFacts({ pullRequests: { status: 'ok', value, fetchedAt: 1 } }) })).toMatchObject({
+      verdict: 'FAIL',
+      detail: { pullRequests: ['b'] }
+    });
+  });
+
+  it('I2 does not pass when an author is unknown', () => {
+    const value = [{ id: 'a', authorPs: null }];
+    const facts = makeFacts({ pullRequests: { status: 'ok', value, fetchedAt: 1 } });
+    expect(run('I2', { facts }).reason).toBe('pr_author_unresolved');
+  });
+
+  it('I3 fails on any shared team', () => {
+    const facts = makeFacts({ approverTeams: { status: 'ok', value: ['x', 'team-a'], fetchedAt: 1 } });
+    expect(run('I3', { facts })).toMatchObject({ verdict: 'FAIL', detail: { teams: ['team-a'] } });
+    expect(run('I3').verdict).toBe('PASS');
+  });
+
+  it('I5 fails when the implementer owns the policy', () => {
+    const custody = { status: 'ok' as const, value: { owners: ['p_ana'], contributors: [] }, fetchedAt: 1 };
+    expect(run('I5', { policy: makePolicy({ custody }) }).reason).toBe('implementer_owns_policy');
+  });
+
+  it('I5 notes when the implementer edited the policy', () => {
+    const custody = { status: 'ok' as const, value: { owners: ['p_cat'], contributors: ['p_ana'] }, fetchedAt: 1 };
+    expect(run('I5', { policy: makePolicy({ custody }) })).toMatchObject({ verdict: 'PASS', detail: { editedBy: 'p_ana' } });
+  });
+
+  it('I5 needs a mapped policy', () => {
+    expect(run('I5', { policy: makePolicy({ pageAri: null }) }).reason).toBe('no_policy_mapped');
+  });
 });
