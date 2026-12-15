@@ -54,3 +54,31 @@ const COLUMNS = [
   'is_done',
   'evaluated_at'
 ];
+
+/** Leaves are written first: a crash in between leaves an unused leaf, never a dangling reference. */
+export async function saveEvaluations(db: Db, writes: readonly EvaluationWrite[]): Promise<void> {
+  await replaceRows(
+    db,
+    'leaves',
+    ['leaf_hash', 'leaf_json'],
+    writes.map((write) => [write.leafHash, write.leafJson])
+  );
+  await replaceRows(
+    db,
+    'evaluations',
+    COLUMNS,
+    writes.map(({ leaf, leafHash, isDone }) => [
+      leaf.projectKey,
+      leaf.issueKey,
+      leaf.controlCode,
+      leaf.result,
+      JSON.stringify(leaf.checks.map((check): CompactCheck => [check.id, check.verdict, check.reason ?? ''])),
+      leaf.inputsHash,
+      leafHash,
+      leaf.engineVersion,
+      leaf.isFixture ? 1 : 0,
+      isDone ? 1 : 0,
+      leaf.evaluatedAt
+    ])
+  );
+}
