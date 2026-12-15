@@ -8,3 +8,18 @@ const fromCli = createRequire(require.resolve('@forge/cli/package.json'));
 const manifest = fromCli('@forge/manifest');
 
 const processors = Object.entries(manifest).filter(([name]) => /^(Basic|Full)ValidationProcessor$/.test(name));
+
+async function main() {
+  if (processors.length === 0) throw new Error('This version of @forge/manifest exposes no validators');
+  let failed = false;
+  for (const [, Processor] of processors) {
+    const quiet = { info() {}, warn: console.warn, debug() {}, error: console.error, trace() {} };
+    const { success, errors = [] } = await new Processor(quiet).process('./manifest.yml');
+    for (const { level = 'error', message, line } of errors) console.log(`${level} line ${line ?? '?'}: ${message}`);
+    failed ||= !success;
+  }
+  console.log(failed ? 'manifest.yml has errors' : 'manifest.yml is valid');
+  process.exitCode = failed ? 1 : 0;
+}
+
+main();
