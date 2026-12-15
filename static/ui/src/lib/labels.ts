@@ -56,3 +56,32 @@ export const REASONS: Record<Reason, string> = {
   graph_rate_limited: 'Teamwork Graph was busy. Try again in a minute.',
   graph_error: 'Teamwork Graph did not answer.'
 };
+
+/** Adds the names and numbers behind a reason when the check recorded them. */
+export function explain(check: CheckResult, names: Record<string, string>): string {
+  const { detail, reason } = check;
+  const person = (value: unknown) => nameOf(names, String(value));
+  switch (reason) {
+    case null:
+      return detail?.approver ? `${person(detail.approver)} approved the work of ${person(detail.implementer)}.` : '';
+    case 'approver_is_implementer':
+      return `${person(detail?.approver)} did the work and also approved it.`;
+    case 'reciprocal_approvals':
+    case 'approval_cycle': {
+      const people = (detail?.actors as string[]).map(person);
+      return `${new Intl.ListFormat('en').format(people)} approve each other’s changes.`;
+    }
+    case 'approver_concentration': {
+      const [implementer, approver] = detail?.actors as [string, string];
+      return `${person(approver)} approved ${detail?.sharePercent}% of the changes ${person(implementer)} made.`;
+    }
+    case 'missing_evidence': {
+      const items = (detail?.missing as EvidenceGate[]).map((gate) => GATE_NAMES[gate]);
+      return `This change still needs ${new Intl.ListFormat('en').format(items)}.`;
+    }
+    case 'policy_stale':
+      return `The policy was last reviewed on ${formatDate(Number(detail?.reviewedAt))}.`;
+    default:
+      return REASONS[reason];
+  }
+}
