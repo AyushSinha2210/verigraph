@@ -29,3 +29,13 @@ export async function fetchStatuses(jira: Jira, projectKey: string): Promise<Pro
   }
   return [...byName].map(([name, category]) => ({ name, category }));
 }
+
+/**
+ * Default projects have no "Approved" status, and there the move to Done is the sign-off.
+ * The choice is shown on the first screen and can be changed at any time.
+ */
+export function detectApprovedStatuses(statuses: readonly ProjectStatus[]): string[] {
+  const named = statuses.filter((status) => /\bapproved\b/i.test(status.name) && !/not|un-?approved/i.test(status.name));
+  const chosen = named.length > 0 ? named : statuses.filter((status) => status.category === 'done');
+  return chosen.map((status) => status.name);
+}
