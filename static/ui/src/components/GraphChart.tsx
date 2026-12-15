@@ -22,3 +22,22 @@ export function layout(people: readonly string[]): Map<string, Point> {
     })
   );
 }
+
+/** Bends each line to its own side, so the two directions of a reciprocal pair stay apart. */
+export function edgePath(from: Point, to: Point): { path: string; label: Point } {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const length = Math.hypot(dx, dy) || 1;
+  const bend = { x: (from.x + to.x) / 2 - (dy / length) * 28, y: (from.y + to.y) / 2 + (dx / length) * 28 };
+  const trim = (point: Point, distance: number): Point => {
+    const gap = Math.hypot(bend.x - point.x, bend.y - point.y) || 1;
+    return { x: point.x + ((bend.x - point.x) / gap) * distance, y: point.y + ((bend.y - point.y) / gap) * distance };
+  };
+  const start = trim(from, NODE + 3);
+  const end = trim(to, NODE + 8);
+  const r = (value: number) => Math.round(value * 10) / 10;
+  return {
+    path: `M${r(start.x)} ${r(start.y)} Q${r(bend.x)} ${r(bend.y)} ${r(end.x)} ${r(end.y)}`,
+    label: { x: (start.x + 2 * bend.x + end.x) / 4, y: (start.y + 2 * bend.y + end.y) / 4 }
+  };
+}
