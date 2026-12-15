@@ -281,3 +281,16 @@ define('enrichIssue', 'issue', async (original) => {
   if (!result.issues[0]) throw new UserError('VeriGraph cannot read this issue.');
   return { issue: await toIssueView(ctx, projectKey, result.issues[0]), ...enrich };
 });
+
+define('proof', 'issue', (original) => {
+  const { issueKey, caller } = issueOf(original);
+  return proveIssue(caller.ctx, caller.projectKey, issueKey);
+});
+
+define('remediate', 'issue', (original, input) => {
+  const { issueKey, caller } = issueOf(original);
+  const findings = (Array.isArray(input?.findings) ? input.findings : []).slice(0, 10).map((f) => String(f).slice(0, 300));
+  return createRemediation(jiraAsUser, caller.projectKey, issueKey, findings);
+});
+
+export const resolverHandler = resolver.getDefinitions();
