@@ -24,3 +24,35 @@ const GATE_NAMES: Record<EvidenceGate, string> = {
   linked_issue: 'a linked issue',
   fix_version: 'a fix version'
 };
+
+export const REASONS: Record<Reason, string> = {
+  approver_is_implementer: 'The person who did the work also approved it.',
+  approver_is_pr_author: 'The approver wrote a linked pull request.',
+  approver_was_assignee: 'The approver was assigned to this work before approving it.',
+  approval_pending: 'Nobody has approved this change yet.',
+  approval_withdrawn: 'The change went back to an earlier status after it was approved.',
+  done_without_approval: 'The work was finished without an approval.',
+  non_human_actor: 'An app or automation rule made the approval, not a person.',
+  unknown_actor_type: 'Jira does not say whether a person made the approval.',
+  no_implementer: 'Nobody is assigned, so the implementer is unknown.',
+  implementer_changed: 'The assignee changed after the approval.',
+  no_linked_prs: 'No pull request is linked to this issue.',
+  pr_author_unresolved: 'A pull request author has no matching Atlassian account.',
+  same_team: 'The approver and the implementer share a team.',
+  no_teams_found: 'One of the two people is on no team you can see.',
+  reciprocal_approvals: 'These two people approve each other’s changes.',
+  approval_cycle: 'Three people approve each other’s changes in a circle.',
+  approver_concentration: 'One approver signs off most of this person’s changes.',
+  implementer_owns_policy: 'The implementer owns the policy this change must follow.',
+  no_policy_owner: 'The policy page has no owner you can see.',
+  no_policy_mapped: 'No policy page is linked to this control.',
+  missing_evidence: 'Required evidence is missing.',
+  policy_stale: 'The policy has not been reviewed recently enough.',
+  policy_review_date_missing: 'No review date is set for the policy.',
+  graph_not_fetched: 'Teamwork Graph has not been read for this change yet.',
+  graph_expired: 'The Teamwork Graph data is more than a day old.',
+  graph_scope_missing: 'An admin has not granted access to this Teamwork Graph data.',
+  graph_consent_missing: 'Teamwork Graph is not connected.',
+  graph_rate_limited: 'Teamwork Graph was busy. Try again in a minute.',
+  graph_error: 'Teamwork Graph did not answer.'
+};
