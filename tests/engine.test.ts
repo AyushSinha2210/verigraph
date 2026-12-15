@@ -144,4 +144,44 @@ describe('I1 distinct human actor', () => {
   it('passes for an independent human', () => {
     expect(run('I1').verdict).toBe('PASS');
   });
+
+  it('fails a self-approval', () => {
+    const evidence = makeEvidence({ approval: { approverPs: 'p_ana', at: NOW, source: 'changelog' } });
+    expect(run('I1', { evidence })).toMatchObject({ verdict: 'FAIL', reason: 'approver_is_implementer' });
+  });
+
+  it('fails when the work is reassigned to hide a self-approval', () => {
+    const evidence = makeEvidence({ implementerPs: 'p_dan', implementerAtApprovalPs: 'p_ben' });
+    expect(run('I1', { evidence }).verdict).toBe('FAIL');
+  });
+
+  it('fails when the approver wrote a linked pull request', () => {
+    const facts = makeFacts({ pullRequests: { status: 'ok', value: [{ id: 'x', authorPs: 'p_ben' }], fetchedAt: 1 } });
+    expect(run('I1', { facts }).reason).toBe('approver_is_pr_author');
+  });
+
+  it('does not vouch for an approver who held the ticket earlier', () => {
+    const evidence = makeEvidence({ priorAssigneePs: ['p_ben'] });
+    expect(run('I1', { evidence })).toMatchObject({ verdict: 'UNVERIFIED', reason: 'approver_was_assignee' });
+  });
+
+  it('reports drift when the assignee changed after approval', () => {
+    const evidence = makeEvidence({ implementerPs: 'p_dan' });
+    expect(run('I1', { evidence })).toMatchObject({ verdict: 'DRIFT', reason: 'implementer_changed' });
+  });
+
+  it('never passes an app approval', () => {
+    const evidence = makeEvidence({ approval: null, approvalProblem: 'non_human_actor' });
+    expect(run('I1', { evidence })).toMatchObject({ verdict: 'UNVERIFIED', reason: 'non_human_actor' });
+  });
+
+  it('fails finished work without an approval but waits for open work', () => {
+    expect(run('I1', { evidence: makeEvidence({ approval: null, isDone: true }) }).reason).toBe('done_without_approval');
+    expect(run('I1', { evidence: makeEvidence({ approval: null }) }).reason).toBe('approval_pending');
+  });
+
+  it('cannot judge work that nobody is assigned to', () => {
+    const evidence = makeEvidence({ implementerPs: null, implementerAtApprovalPs: null });
+    expect(run('I1', { evidence }).reason).toBe('no_implementer');
+  });
 });
