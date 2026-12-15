@@ -69,3 +69,27 @@ describe('wording', () => {
     expect(fromDateInput('')).toBeNull();
   });
 });
+
+describe('audit pack files', () => {
+  const pack: AuditPack = {
+    format: 'verigraph-pack/1',
+    projectKey: 'PAY',
+    generatedAt: 0,
+    ledgerIssueKey: null,
+    snapshots: [],
+    leafRanges: [],
+    leaves: {},
+    anchors: [],
+    samples: []
+  };
+
+  it('exports a header even without results', () => {
+    expect(packToCsv(pack).split('\r\n')[0]).toContain('issue,control,result');
+  });
+
+  it('accepts a pack and refuses other JSON', () => {
+    expect(parsePack(JSON.stringify(pack))).toEqual(pack);
+    expect(() => parsePack('{"format":"verigraph-pack/1"}')).toThrow();
+    expect(() => parsePack('[]')).toThrow();
+  });
+});
