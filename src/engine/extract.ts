@@ -71,3 +71,16 @@ function assigneeTimeline(
   if (current) previous.delete(current);
   return { atApproval, previous: [...previous] };
 }
+
+/** Moving back to a status the issue had already left before approval cancels that approval. */
+function isWithdrawn(moves: readonly StatusMove[], approval: StatusMove, current: string, isDone: boolean): boolean {
+  if (isDone || current === approval.to) return false;
+  return moves.some((move) => move.index <= approval.index && move.from === current);
+}
+
+function approverFromField(issue: RawIssue, fieldId: string | null): RawUser | null {
+  if (!fieldId) return null;
+  const value = issue.fields[fieldId];
+  const first = Array.isArray(value) ? value[0] : value;
+  return first && typeof first === 'object' && 'accountId' in first ? (first as RawUser) : null;
+}
