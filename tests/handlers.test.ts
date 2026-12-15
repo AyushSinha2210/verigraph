@@ -113,4 +113,33 @@ describe('triggers', () => {
     issue: { id, key },
     ...extra
   });
+
+  it('evaluate an updated issue', async () => {
+    const issue = ctx.jira.create({ assignee: person('ana') });
+    await onIssueEvent(event(issue.key, issue.id), {});
+    expect(issue.properties).toHaveProperty(['verigraph.gate']);
+  });
+
+  it('ignore their own events, the ledger and other projects', async () => {
+    const issue = ctx.jira.create();
+    await ctx.db.query('REPLACE INTO app_meta (meta_key, meta_value) VALUES (?, ?)', [
+      `ledger:${PROJECT}`,
+      JSON.stringify({ issueId: issue.id, issueKey: issue.key })
+    ]);
+    await onIssueEvent(event(issue.key, issue.id), {});
+    await onIssueEvent(event('PAY-5', '5', { selfGenerated: true }), {});
+    await onIssueEvent(event('OTHER-1', '9'), {});
+    expect(ctx.jira.calls).toEqual([]);
+  });
+
+  it('queue one anchored scan per project each day', async () => {
+    await onDaily({}, {});
+    expect(state.pushed.map((entry) => entry.body)).toEqual([{ type: 'scan', projectKey: PROJECT, anchor: true }]);
+  });
+
+  it('repair an unfinished installation', async () => {
+    state.ready = false;
+    await onDaily({}, {});
+    expect(state.pushed.map((entry) => entry.body)).toEqual([{ type: 'migrate' }]);
+  });
 });
