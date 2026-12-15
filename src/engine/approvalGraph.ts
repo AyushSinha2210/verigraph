@@ -52,3 +52,19 @@ function findReciprocal(adjacency: Adjacency): RingFinding[] {
   }
   return findings;
 }
+
+/** Starting each cycle at its smallest member reports every triangle once. */
+function findTriangles(adjacency: Adjacency): RingFinding[] {
+  const findings: RingFinding[] = [];
+  for (const [a, targets] of adjacency) {
+    for (const b of targets.keys()) {
+      if (b < a) continue;
+      for (const c of adjacency.get(b)?.keys() ?? []) {
+        if (c > a && c !== b && adjacency.get(c)?.has(a)) {
+          findings.push({ reason: 'approval_cycle', actors: [a, b, c] });
+        }
+      }
+    }
+  }
+  return findings;
+}
