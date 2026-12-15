@@ -28,3 +28,11 @@ export async function tamperDemo(ctx: Ctx, projectKey: string, settings: Project
     target.leaf_hash
   ]);
 }
+
+export async function undoTamper(ctx: Ctx, projectKey: string): Promise<void> {
+  const backup = await getMeta(ctx.db, key(projectKey));
+  if (!backup) return;
+  const original = JSON.parse(backup) as { leaf_hash: string; leaf_json: string };
+  await ctx.db.query('UPDATE leaves SET leaf_json = ? WHERE leaf_hash = ?', [original.leaf_json, original.leaf_hash]);
+  await deleteMeta(ctx.db, key(projectKey));
+}
