@@ -6,3 +6,22 @@ import { seedDemo } from '../src/services/seed';
 import { PROJECT, type TestContext, createTestContext, person } from './support';
 
 const state = vi.hoisted(() => ({ ctx: null as unknown, ready: true, pushed: [] as { body: unknown }[] }));
+
+vi.mock('../src/handlers/runtime', () => ({
+  createContext: async () => state.ctx,
+  isReady: async () => state.ready
+}));
+vi.mock('../src/data/forgeDb', () => ({
+  forgeDb: { query: (...args: [string, never[]]) => (state.ctx as TestContext).db.query(...args) }
+}));
+vi.mock('../src/jira/forgeJira', () => ({ jiraAsUser: {} }));
+vi.mock('../src/graph/forgeGraph', () => ({ graphAsUser: {} }));
+vi.mock('@forge/api', () => ({ privacy: { reportPersonalData: async () => [] } }));
+vi.mock('@forge/sql', () => ({ migrationRunner: {} }));
+vi.mock('@forge/events', () => ({
+  Queue: class {
+    async push(events: { body: unknown }[]) {
+      state.pushed.push(...events);
+    }
+  }
+}));
