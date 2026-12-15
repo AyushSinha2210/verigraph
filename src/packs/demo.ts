@@ -68,3 +68,9 @@ const SPECS: FixtureSpec[] = [
   { summary: 'Split the card settlement job', implementer: 'maya', approver: 'chen', daysAgo: 11 },
   { summary: 'Add retries to the payout queue', implementer: 'sofia', approver: 'omar', daysAgo: 6 }
 ];
+
+const DAY = 86_400_000;
+
+function actor(name: FixtureSpec['approver']): RawUser {
+  return { accountId: DEMO_ACCOUNT_PREFIX + name, accountType: name === 'automation' ? 'app' : 'atlassian' };
+}
