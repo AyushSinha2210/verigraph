@@ -52,3 +52,23 @@ beforeEach(async () => {
     return original<T>(method, path, body);
   };
 });
+
+const caller = { principal: { accountId: 'acc-me' }, installContext: 'site' };
+
+async function selfApprovedIssue(): Promise<{ id: string; key: string }> {
+  const issue = ctx.jira.create({ assignee: person('ana') });
+  ctx.jira.move(issue.key, 'Approved', person('ana'));
+  await evaluateKeys(ctx, PROJECT, ctx.settings, [issue.key]);
+  return { id: issue.id, key: issue.key };
+}
+
+describe('Rovo and MCP actions', () => {
+  it('gate-check fails a self-approval with the reason', async () => {
+    const { key } = await selfApprovedIssue();
+    expect(await gateCheck({ issueKey: key }, caller)).toMatchObject({
+      gate: 'FAIL',
+      reason: 'the approver also did the work',
+      isFixture: false
+    });
+  });
+});
