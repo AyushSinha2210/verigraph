@@ -28,3 +28,12 @@ Optional: to see a blocked release, add the workflow validator as described in [
 | Patch the TLS library | Demo | Unverified: approved by automation |
 | Add a spending insights screen | Demo | Pass |
 | Add retries to the payout queue | Demo | Pass |
+
+Demo tickets run through the same engine as real ones. Only the source of their evidence differs, and they never count towards your project's score.
+
+## More to try
+
+- **Tampering:** turn on the tamper demo in **Settings**. On **Evidence**, press **Alter a demo result**. Verification fails and names the altered result. Undo it afterwards.
+- **Offline check:** press **Download audit pack**, unzip it, open `verify.html` and choose `pack.json`.
+- **Erasure:** on **Approval graph**, erase a made-up person. Their name becomes a pseudonym, and **Verify** still succeeds.
+- **Rovo:** ask the VeriGraph Auditor agent to "Find separation of duties violations in this project".
