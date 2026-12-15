@@ -349,3 +349,56 @@ main {
   font: inherit;
   cursor: pointer;
 }
+
+.switch button:focus-visible {
+  outline-offset: -2px;
+}
+
+.switch button[aria-pressed='true'] {
+  background: var(--ds-background-selected, #e9f2fe);
+  color: var(--ds-text-selected, #1868db);
+}
+
+.score {
+  display: grid;
+  gap: 12px;
+}
+
+.score-value {
+  font-size: 48px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 8px 12px 8px 0;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+thead th {
+  color: var(--text-subtle);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+tbody th {
+  font-weight: 500;
+}
+
+.graph {
+  display: grid;
+  gap: 8px;
+  color: var(--text-subtle);
+}
