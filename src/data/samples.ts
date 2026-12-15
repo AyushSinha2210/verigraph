@@ -18,3 +18,32 @@ const COLUMNS = [
   'selected_json',
   'created_at'
 ];
+
+export function saveSample(db: Db, projectKey: string, sample: Sample): Promise<void> {
+  return replaceRows(db, 'samples', COLUMNS, [
+    [
+      projectKey,
+      sample.id,
+      JSON.stringify(sample.population),
+      sample.populationHash,
+      sample.commitHistoryId,
+      sample.seed,
+      sample.seedSource,
+      sample.size,
+      JSON.stringify(sample.selectedKeys),
+      sample.createdAt
+    ]
+  ]);
+}
+
+interface SampleRow {
+  id: string;
+  population_json: string;
+  population_hash: string;
+  commit_anchor_ref: string | null;
+  seed: string | null;
+  seed_source: Sample['seedSource'];
+  sample_size: number | string;
+  selected_json: string;
+  created_at: number | string;
+}
