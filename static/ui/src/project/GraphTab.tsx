@@ -57,3 +57,47 @@ function EraseDemo({ graph, onDone }: { graph: ApprovalGraph; onDone: () => void
     </Section>
   );
 }
+
+export function GraphTab({ state, version }: TabProps) {
+  const [choice, setChoice] = useState<boolean | null>(null);
+  const demo = choice ?? state.liveIssueKey !== null;
+  const { data, error, reload } = useLoad(() => call('graph', { demo }), [demo, version]);
+
+  return (
+    <>
+      <Section
+        title="Who approves whose changes"
+        hint={`Approvals from the last ${state.settings!.windowDays} days, read from Jira’s issue history.`}
+        actions={<LaneSwitch demo={demo} onChange={setChoice} />}
+      >
+        {error && <Notice tone="error">{error}</Notice>}
+        {!data && !error && <Loading label="Reading the approval history" />}
+        {data && data.edges.length + data.selfApprovals.length === 0 && (
+          <p class="hint">No approvals yet. They appear here when people move changes to an approved status.</p>
+        )}
+        {data && data.edges.length + data.selfApprovals.length > 0 && (
+          <>
+            <Findings graph={data} />
+            {data.edges.length > 0 && <GraphChart graph={data} />}
+            <details class="drawer">
+              <summary>Show as a table</summary>
+              <Table head={['Did the work', 'Approved it', 'Changes', 'Same team']}>
+                {[...data.selfApprovals.map((edge) => ({ ...edge, sameTeam: false })), ...data.edges].map((edge) => (
+                  <tr>
+                    <td>{nameOf(data.names, edge.implementerPs)}</td>
+                    <td>{nameOf(data.names, edge.approverPs)}</td>
+                    <td class="number">{edge.count}</td>
+                    <td>{edge.sameTeam ? 'Yes' : ''}</td>
+                  </tr>
+                ))}
+              </Table>
+            </details>
+          </>
+        )}
+      </Section>
+      {demo && state.isAdmin && data && Object.keys(data.names).length > 0 && (
+        <EraseDemo graph={data} onDone={reload} />
+      )}
+    </>
+  );
+}
