@@ -22,3 +22,17 @@ function singleFile(): Plugin {
     }
   };
 }
+
+export default defineConfig({
+  root: import.meta.dirname,
+  base: './',
+  publicDir: false,
+  oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
+  plugins: [singleFile()],
+  build: {
+    target: 'es2022',
+    emptyOutDir: false,
+    modulePreload: false,
+    rolldownOptions: { input: `${import.meta.dirname}/verify.html` }
+  }
+});
