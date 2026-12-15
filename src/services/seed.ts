@@ -81,3 +81,22 @@ export async function seedDemo(ctx: Ctx, projectKey: string, accountId: string):
   await anchorProject(ctx, projectKey);
   return { liveIssueKey: live.key };
 }
+
+/** Deletes only issues listed in the registry. The visible property is not trusted: anyone can set it. */
+export async function removeDemo(ctx: Ctx, projectKey: string): Promise<number> {
+  const seeded = await listSeeded(ctx.db, projectKey);
+  for (const { issueKey } of seeded) {
+    try {
+      await ctx.jira.request('DELETE', `/rest/api/3/issue/${encodeURIComponent(issueKey)}`);
+    } catch (error) {
+      if (!(error instanceof JiraError && error.status === 404)) throw error;
+    }
+  }
+  await forgetIssues(
+    ctx.db,
+    projectKey,
+    seeded.map((entry) => entry.issueKey)
+  );
+  await clearFixtures(ctx.db, projectKey);
+  return seeded.length;
+}
