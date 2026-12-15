@@ -402,3 +402,78 @@ tbody th {
   gap: 8px;
   color: var(--text-subtle);
 }
+
+.graph svg[role='group'] {
+  width: 100%;
+  max-width: 820px;
+  min-width: 560px;
+  height: auto;
+}
+
+.graph-scroll {
+  overflow-x: auto;
+}
+
+.graph figcaption {
+  min-height: 3em;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.edge {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.edge-plain {
+  stroke: var(--edge);
+}
+
+.edge-ring {
+  stroke: var(--fail);
+}
+
+.edge-concentration {
+  stroke: var(--concentration);
+}
+
+.edge-team {
+  stroke-dasharray: 6 5;
+}
+
+.edge-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 18;
+}
+
+.graph g:focus-visible {
+  outline: none;
+}
+
+.graph g:focus-visible .edge-hit {
+  stroke: var(--focus);
+  stroke-opacity: 0.35;
+}
+
+.arrow-plain {
+  fill: var(--edge);
+}
+
+.arrow-ring {
+  fill: var(--fail);
+}
+
+.arrow-concentration {
+  fill: var(--concentration);
+}
