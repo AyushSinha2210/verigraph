@@ -12,3 +12,19 @@ This takes about three minutes and needs no teams, repositories or Confluence.
 Optional: to see a blocked release, add the workflow validator as described in [setup.md](setup.md) and try to move your live ticket to Done.
 
 ## Expected results
+
+| Ticket | Data | Result |
+| --- | --- | --- |
+| Your live ticket, after you approve it | Real | Fail: you did the work and approved it |
+| Rotate the payment gateway keys | Demo | Fail: self-approval |
+| Change the ledger rounding rule | Demo | Fail: reciprocal approvals |
+| Raise the fraud score threshold | Demo | Fail: reciprocal approvals |
+| Enable biometric login | Demo | Fail: one approver signs off most changes |
+| Cache account balances in the app | Demo | Fail: one approver signs off most changes |
+| Upgrade the push notification service | Demo | Fail: one approver signs off most changes |
+| Shorten the session timeout | Demo | Fail: no attachment |
+| Split the card settlement job | Demo | Fail: same team |
+| Archive statements after seven years | Demo | Drift: policy review is too old |
+| Patch the TLS library | Demo | Unverified: approved by automation |
+| Add a spending insights screen | Demo | Pass |
+| Add retries to the payout queue | Demo | Pass |
