@@ -15,3 +15,23 @@ const options = {
   isFixture: false,
   pseudonym: (id: string) => `p_${id}`
 };
+
+function issue(fields: RawIssue['fields'] = {}): RawIssue {
+  return {
+    id: '1',
+    key: 'PAY-1',
+    fields: { assignee: person('ana'), status: { name: 'Approved', statusCategory: { key: 'indeterminate' } }, ...fields }
+  };
+}
+
+let nextId = 1;
+const change = (author: RawUser | null, at: number, item: RawHistory['items'][number]): RawHistory => ({
+  id: String(nextId++),
+  created: at,
+  author,
+  items: [item]
+});
+const moved = (author: RawUser | null, at: number, from: string, to: string) =>
+  change(author, at, { field: 'status', fromString: from, toString: to });
+const assigned = (at: number, from: string | null, to: string | null) =>
+  change(person('lead'), at, { field: 'assignee', from, to });
