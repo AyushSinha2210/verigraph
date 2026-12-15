@@ -120,3 +120,22 @@ export async function loadIssueLeaves(db: Db, projectKey: string, issueKey: stri
   );
   return rows.map((row) => ({ leafHash: row.leaf_hash, leaf: JSON.parse(row.leaf_json) as Leaf }));
 }
+
+/** Loads leaf records by hash, for verification and export. */
+export async function loadLeaves(db: Db, hashes: readonly string[]): Promise<Map<string, string>> {
+  const rows = await queryIn<{ leaf_hash: string; leaf_json: string }>(
+    db,
+    'SELECT leaf_hash, leaf_json FROM leaves WHERE leaf_hash IN (?*)',
+    [],
+    [...new Set(hashes)]
+  );
+  return new Map(rows.map((row) => [row.leaf_hash, row.leaf_json]));
+}
+
+export interface OutcomeGroup {
+  controlCode: string;
+  result: Verdict;
+  isFixture: boolean;
+  checks: CompactCheck[];
+  count: number;
+}
