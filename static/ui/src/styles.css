@@ -615,3 +615,64 @@ dd {
   gap: 4px 12px;
   align-items: center;
 }
+
+.panel {
+  gap: 12px;
+  padding-bottom: 8px;
+}
+
+.checks,
+.verification ul {
+  display: grid;
+  gap: 10px;
+}
+
+.checks li {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 12px;
+}
+
+.verification {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--pass);
+  border-radius: 6px;
+}
+
+.verification-broken {
+  border-color: var(--fail);
+}
+
+.verification-title {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.verification li {
+  display: flex;
+  gap: 10px;
+}
+
+.mark-ok,
+.mark-broken {
+  font-weight: 700;
+}
+
+.verifier {
+  margin: 0 auto;
+  max-width: 760px;
+  padding: 40px 20px;
+}
+
+@media (max-width: 480px) {
+  .checks li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
