@@ -158,3 +158,21 @@ export const listFailingControls = action('project', async (ctx, projectKey) => 
     hasMore: failing.length > MAX_FAILING
   };
 });
+
+export const drawAuditSample = action('project', async (ctx, projectKey) => {
+  const sample = (await listSamples(ctx.db, projectKey)).find((candidate) => candidate.seed !== null);
+  if (!sample) {
+    throw new UserError('No sample has been drawn. A project admin can commit one on the VeriGraph page, under Sampling.');
+  }
+  return {
+    ...(await envelope(ctx, projectKey, sample.population.includeFixtures, [])),
+    projectKey,
+    sampleId: sample.id,
+    control: sample.population.controlCode,
+    populationSize: sample.population.issueKeys.length,
+    populationHash: sample.populationHash,
+    seed: sample.seed,
+    seedSource: sample.seedSource,
+    selectedIssues: sample.selectedKeys
+  };
+});
