@@ -508,3 +508,15 @@ describe('privacy', () => {
     expect(accounts.every((id) => id.startsWith('acc-'))).toBe(true);
   });
 });
+
+describe('project settings', () => {
+  it('finds an Approved status and otherwise uses the final one', () => {
+    const board = [
+      { name: 'To Do', category: 'new' },
+      { name: 'Done', category: 'done' }
+    ];
+    expect(detectApprovedStatuses(board)).toEqual(['Done']);
+    const approved = { name: 'Approved', category: 'indeterminate' };
+    expect(detectApprovedStatuses([...board, approved, { name: 'Not approved', category: 'new' }])).toEqual(['Approved']);
+  });
+});
