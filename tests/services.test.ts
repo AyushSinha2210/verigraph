@@ -29,3 +29,16 @@ import {
 import { tamperDemo, undoTamper } from '../src/services/tamper';
 import { viewIssue } from '../src/services/issueView';
 import { APP, DAY, NOW, PROJECT, type TestContext, createTestContext, person } from './support';
+
+let ctx: TestContext;
+
+beforeEach(async () => {
+  ctx = await createTestContext();
+});
+
+/** Creates a change that one person implemented and another approved. */
+function approvedChange(implementer: string, approver: string, fields: Record<string, unknown> = {}): string {
+  const issue = ctx.jira.create({ assignee: person(implementer), description: 'Why and how', ...fields });
+  ctx.jira.move(issue.key, 'Approved', person(approver));
+  return issue.key;
+}
