@@ -35,3 +35,13 @@ export function saveSettings(db: Db, projectKey: string, settings: ProjectSettin
     [[projectKey, JSON.stringify(settings), now]]
   );
 }
+
+export async function listProjects(db: Db): Promise<string[]> {
+  const rows = await db.query<{ project_key: string }>('SELECT project_key FROM project_settings ORDER BY project_key');
+  return rows.map((row) => row.project_key);
+}
+
+function clamp(value: unknown, min: number, max: number, fallback: number): number {
+  const number = value === null || value === undefined || value === '' ? NaN : Number(value);
+  return Number.isFinite(number) ? Math.min(max, Math.max(min, number)) : fallback;
+}
