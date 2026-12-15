@@ -109,3 +109,18 @@ export interface ApprovalGraph {
 }
 
 const DAY = 86_400_000;
+
+/** Demo teams are part of the demo data. Real teams come from the Teamwork Graph cache. */
+async function loadTeams(
+  ctx: Ctx,
+  actors: readonly ActorRow[],
+  isFixture: boolean
+): Promise<(pseudonym: string) => string[]> {
+  if (isFixture) {
+    const accounts = new Map(actors.map((actor) => [actor.pseudonym, actor.accountId]));
+    return (pseudonym) => demoTeamsOf(accounts.get(pseudonym) ?? '');
+  }
+  const keys = actors.map((actor) => subject.user(actor.pseudonym));
+  const cache = await FactCache.load(ctx.db, keys, ctx.now());
+  return (pseudonym) => cache.get<string[]>(subject.user(pseudonym), 'teams').value ?? [];
+}
