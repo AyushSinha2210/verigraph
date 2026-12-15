@@ -52,3 +52,22 @@ interface AssigneeTimeline {
   atApproval: string | null;
   previous: string[];
 }
+
+/** Rebuilds who was assigned just before the approval by undoing every later change. */
+function assigneeTimeline(
+  histories: readonly RawHistory[],
+  current: string | null,
+  approvalIndex: number
+): AssigneeTimeline {
+  let atApproval = current;
+  const previous = new Set<string>();
+  for (let i = histories.length - 1; i >= 0; i--) {
+    for (const item of histories[i]!.items) {
+      if (item.field !== 'assignee') continue;
+      if (i >= approvalIndex) atApproval = item.from ?? null;
+      if (item.from) previous.add(item.from);
+    }
+  }
+  if (current) previous.delete(current);
+  return { atApproval, previous: [...previous] };
+}
