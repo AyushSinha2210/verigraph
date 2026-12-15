@@ -39,3 +39,16 @@ export async function onIssueEvent(event: IssueEvent, context: TriggerContext): 
   }
   await evaluateKeys(await createContext(context.installContext), projectKey, settings, [event.issue.key]);
 }
+
+/** Repeats the migration job too: it does nothing when finished and repairs an interrupted install. */
+export async function onDaily(_event: unknown, context: TriggerContext): Promise<void> {
+  if (!(await isReady())) {
+    await enqueue([{ type: 'migrate' }]);
+    return;
+  }
+  const projects = await listProjects(forgeDb);
+  await enqueue(projects.map((projectKey) => ({ type: 'scan', projectKey, anchor: true })));
+  await reportPersonalData(await createContext(context.installContext), (accounts) =>
+    privacy.reportPersonalData(accounts)
+  );
+}
