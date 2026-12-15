@@ -205,3 +205,14 @@ function toWrite(
   const leafJson = canonicalize(leaf as unknown as Json);
   return { leaf, leafJson, leafHash: hashLeaf(leafJson), isDone: item.evidence.isDone };
 }
+
+/** Comparing with the stored value saves a write per issue and also repairs a gate someone edited. */
+function gateChanged(stored: unknown, gate: GateValue): boolean {
+  const current = stored as Partial<GateValue> | null | undefined;
+  return (
+    current?.result !== gate.result ||
+    current.summary !== gate.summary ||
+    current.issueUpdated !== gate.issueUpdated ||
+    current.engine !== gate.engine
+  );
+}
