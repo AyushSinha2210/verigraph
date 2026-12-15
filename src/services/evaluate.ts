@@ -65,3 +65,12 @@ function realFacts(evidence: Evidence, cache: FactCache): GraphFacts {
     approverTeams: teamsOf(evidence.approval?.approverPs)
   };
 }
+
+function demoFacts(evidence: Evidence, fixture: Fixture, people: Pseudonymiser): GraphFacts {
+  const facts = fixtureFacts(fixture, (id) => people.of(id));
+  return {
+    pullRequests: facts.pullRequests,
+    implementerTeams: facts.teamsOf(implementerOf(evidence)),
+    approverTeams: facts.teamsOf(evidence.approval?.approverPs ?? null)
+  };
+}
