@@ -59,3 +59,21 @@ export async function scanProject(ctx: Ctx, projectKey: string): Promise<{ scann
   await removeDeleted(ctx, projectKey, new Set(changes.map((bundle) => bundle.issue.key)), settings);
   return { scanned: changes.length, written };
 }
+
+/** Results outside the scan window are kept. Only issues Jira no longer returns are forgotten. */
+async function removeDeleted(
+  ctx: Ctx,
+  projectKey: string,
+  scanned: ReadonlySet<string>,
+  settings: ProjectSettings
+): Promise<void> {
+  const unseen = (await currentProjectIssues(ctx.db, projectKey)).filter((key) => !scanned.has(key));
+  if (unseen.length === 0) return;
+  const existing = await fetchIssues(ctx.jira, unseen, settings.approverFieldId);
+  const found = new Set(existing.map((bundle) => bundle.issue.key));
+  await forgetIssues(
+    ctx.db,
+    projectKey,
+    unseen.filter((key) => !found.has(key))
+  );
+}
