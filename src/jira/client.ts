@@ -15,3 +15,18 @@ export class JiraError extends Error {
     this.status = status;
   }
 }
+
+/** Project keys reach JQL and URLs, so anything unexpected is refused. */
+export function assertProjectKey(value: unknown): string {
+  if (typeof value !== 'string' || !/^[A-Z][A-Z0-9_]{1,63}$/.test(value)) throw new Error('Invalid project key');
+  return value;
+}
+
+export function assertIssueKey(value: unknown): string {
+  if (typeof value !== 'string' || !/^[A-Z][A-Z0-9_]{1,63}-\d+$/.test(value)) throw new Error('Invalid issue key');
+  return value;
+}
+
+export function projectOf(issueKey: string): string {
+  return issueKey.slice(0, issueKey.lastIndexOf('-'));
+}
