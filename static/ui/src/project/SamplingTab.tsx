@@ -132,3 +132,29 @@ function SampleCard({ sample, state, onDone }: { sample: Sample; state: TabProps
     </li>
   );
 }
+
+export function SamplingTab({ state, version }: TabProps) {
+  const { data, error, reload } = useLoad(() => call('samples'), [version]);
+  return (
+    <>
+      {state.isAdmin && (
+        <Section
+          title="Draw an audit sample"
+          hint="First the list of changes is fixed and its hash is written to Jira. Only then does Jira’s next history entry decide the seed, so nobody can pick a convenient sample."
+        >
+          <CommitForm state={state} onDone={reload} />
+        </Section>
+      )}
+      <Section title="Samples" hint="Every committed sample stays listed, including those that were never revealed.">
+        {error && <Notice tone="error">{error}</Notice>}
+        {!data && !error && <Loading label="Loading samples" />}
+        {data?.length === 0 && <p class="hint">No samples yet.</p>}
+        <ul class="samples">
+          {data?.map((sample) => (
+            <SampleCard key={sample.id} sample={sample} state={state} onDone={reload} />
+          ))}
+        </ul>
+      </Section>
+    </>
+  );
+}
