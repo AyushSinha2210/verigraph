@@ -232,3 +232,23 @@ export function makeEvidence(overrides: Partial<Evidence> = {}): Evidence {
     ...overrides
   };
 }
+
+const ok = <T>(value: T) => ({ status: 'ok' as const, value, fetchedAt: NOW });
+
+export function makeFacts(overrides: Partial<GraphFacts> = {}): GraphFacts {
+  return {
+    pullRequests: ok([{ id: 'pr-1', authorPs: 'p_ana' }]),
+    implementerTeams: ok(['team-a']),
+    approverTeams: ok(['team-b']),
+    ...overrides
+  };
+}
+
+export function makePolicy(overrides: Partial<Policy> = {}): Policy {
+  return {
+    pageAri: 'page-1',
+    reviewedAt: NOW - 30 * DAY,
+    custody: ok({ owners: ['p_cat'], contributors: [] }),
+    ...overrides
+  };
+}
