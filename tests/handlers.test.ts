@@ -153,4 +153,55 @@ describe('resolver', () => {
       },
       { principal: { accountId: 'acc-me' }, installContext: 'site' }
     );
+
+  it('lets people who can browse read the overview', async () => {
+    allow.admin = false;
+    expect(await call('overview')).toMatchObject({ ok: true });
+    expect(await call('state')).toMatchObject({ ok: true, data: { ready: true, isAdmin: false } });
+  });
+
+  it.each([
+    'setup',
+    'saveSettings',
+    'saveScope',
+    'seed',
+    'unseed',
+    'scan',
+    'anchor',
+    'commitSample',
+    'revealSample',
+    'tamper',
+    'eraseActor'
+  ])('keeps %s for project admins', async (name) => {
+    allow.admin = false;
+    expect(await call(name, {})).toEqual({ ok: false, error: 'Only project admins can do this.' });
+    expect(state.pushed).toEqual([]);
+  });
+
+  it('checks access to the issue shown in the panel', async () => {
+    const issue = await selfApprovedIssue();
+    expect(await call('issue', undefined, issue)).toMatchObject({ ok: true, data: { gate: { result: 'FAIL' } } });
+    allow.browse = false;
+    expect(await call('issue', undefined, issue)).toMatchObject({ ok: false });
+  });
+
+  it('refuses to erase a real person by hand', async () => {
+    await selfApprovedIssue();
+    const [row] = await ctx.db.query<{ pseudonym: string }>('SELECT pseudonym FROM actor_map');
+    expect(await call('eraseActor', { pseudonym: row!.pseudonym })).toMatchObject({ ok: false });
+  });
+
+  it('rejects a policy link that is not a Confluence page', async () => {
+    const input = { controlCode: 'A.8.32-CUSTODY', isEnabled: true, issueTypes: [], policyPage: 'x', policyReviewedAt: null };
+    expect(await call('saveScope', input)).toMatchObject({ ok: false, error: expect.stringContaining('Confluence') });
+  });
+
+  it('hides internal errors', async () => {
+    ctx.db.query = async () => {
+      throw new Error('secret table name');
+    };
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await call('overview')).toEqual({ ok: false, error: expect.not.stringContaining('secret') });
+    log.mockRestore();
+  });
 });
