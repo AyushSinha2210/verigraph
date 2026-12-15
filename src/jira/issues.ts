@@ -47,3 +47,23 @@ async function fetchHistories(jira: Jira, issueIds: string[]): Promise<Map<strin
   } while (nextPageToken);
   return byIssue;
 }
+
+/** Fills in account types the changelog left out. Without one an approver cannot be shown to be human. */
+async function resolveAccountTypes(jira: Jira, histories: Iterable<RawHistory>): Promise<void> {
+  const unresolved = new Map<string, RawUser[]>();
+  for (const { author } of histories) {
+    if (!author?.accountId || author.accountType) continue;
+    unresolved.set(author.accountId, [...(unresolved.get(author.accountId) ?? []), author]);
+  }
+  const ids = [...unresolved.keys()];
+  for (let i = 0; i < ids.length; i += 50) {
+    const query = ids
+      .slice(i, i + 50)
+      .map((id) => `accountId=${encodeURIComponent(id)}`)
+      .join('&');
+    const page = await jira.request<{ values: RawUser[] }>('GET', `/rest/api/3/user/bulk?maxResults=50&${query}`);
+    for (const user of page.values) {
+      for (const author of unresolved.get(user.accountId) ?? []) author.accountType = user.accountType;
+    }
+  }
+}
