@@ -393,3 +393,19 @@ describe('snapshot storage', () => {
     expect((await packLeaves(ctx, PROJECT, 5)).leaves).toHaveProperty([index.leafRanges[5]![0]]);
   });
 });
+
+describe('tamper demo', () => {
+  it('stays locked until an admin enables it', async () => {
+    await seedDemo(ctx, PROJECT, 'acc-me');
+    await expect(tamperDemo(ctx, PROJECT, ctx.settings)).rejects.toThrow('Settings');
+  });
+
+  it('turns verification red and back to green', async () => {
+    await seedDemo(ctx, PROJECT, 'acc-me');
+    await tamperDemo(ctx, PROJECT, { ...ctx.settings, tamperDemoEnabled: true });
+    const { checks } = await verifyProject(ctx, PROJECT);
+    expect(checks.find((check) => check.id === 'leaves')?.ok).toBe(false);
+    await undoTamper(ctx, PROJECT);
+    expect((await verifyProject(ctx, PROJECT)).ok).toBe(true);
+  });
+});
