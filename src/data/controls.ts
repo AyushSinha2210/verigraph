@@ -72,3 +72,11 @@ export function saveScope(db: Db, projectKey: string, scope: ControlScope): Prom
     ]
   );
 }
+
+/** Accepts a Confluence page link or an ARI and returns the ARI that Teamwork Graph expects. */
+export function toPageAri(input: string, cloudId: string): string | null {
+  const text = input.trim();
+  if (/^ari:cloud:confluence:[\w-]+:page\/\d+$/.test(text)) return text;
+  const pageId = /\/pages\/(?:edit-v2\/)?(\d+)/.exec(text)?.[1] ?? /[?&]pageId=(\d+)/.exec(text)?.[1];
+  return pageId ? `ari:cloud:confluence:${cloudId}:page/${pageId}` : null;
+}
