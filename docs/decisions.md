@@ -3,3 +3,15 @@
 The build follows the *Architecture & Build Plan v2*. This page lists where it differs and what still has to be done by a person.
 
 ## Differences from the plan
+
+| Plan | Build | Reason |
+| --- | --- | --- |
+| I2 reads pull request authors from Jira dev info as the app | I2 uses Teamwork Graph only, and is UNVERIFIED without it | Jira's public REST API does not return pull request authors. The endpoint behind the development panel is internal and unsupported |
+| Policy age comes from the policy page | An admin enters the last review date | The graph's curated queries return a page's owners and contributors, not the page. A review date is also what auditors ask for, since editing a page is not reviewing it |
+| Ledger anchors go to a custom field an admin sets up | A read-only field that ships with the app, with the issue summary as fallback | No setup step, and people cannot write to the field |
+| Approval means moving to Approved | If the workflow has no such status, moving to Done counts | New projects have no Approved status, and the live demo step must work on an empty site |
+| Teams are colored in the approval graph | Approvals inside one team are dashed | Color already shows rings and concentration. One dash pattern stays readable with any number of teams |
+| Fixtures are recognized by an issue property | They are recognized by a table | Any editor can set a property, which would let a real change pass as demo data |
+| `schema_version` table | Forge's own migration table plus a marker in `app_meta` | The Forge migration runner already records each migration |
+| Snapshots keep a list of leaves | Each leaf keeps its range of snapshots | With 5,000 changes, full lists would add 40,000 rows a day |
+| `app.rovo` is set now | It is ready but commented out | Forge CLI 16.1.0 rejects it. It becomes mandatory on 5 January 2027 |
