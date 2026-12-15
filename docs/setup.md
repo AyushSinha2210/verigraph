@@ -61,3 +61,7 @@ The automated tests use a simulated Jira. Confirm these points once on a real si
 | Approve a ticket, open its panel, move it to Done | The validator decides without saying that the issue changed | Writing the gate property updates the issue's timestamp. Compare with `issue.properties.updated('verigraph.gate')` instead |
 | Approve a ticket with an automation rule | Unverified: an app or automation rule made the approval | Check `author.accountType` in the issue's changelog |
 | Press **Connect Teamwork Graph** | A consent screen, then a count of lookups | The site may not have Teamwork Graph |
+
+## Before 5 January 2027
+
+Atlassian will require `app.rovo` metadata for apps with `rovo:mcp` or `rovo:skill`. Forge CLI 16.1.0 still rejects it, so the block is commented out at the top of `manifest.yml`. Upgrade `@forge/cli`, uncomment the block and run `npm run check:manifest`.
