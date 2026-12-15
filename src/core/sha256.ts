@@ -49,3 +49,26 @@ function compress(h: Uint32Array, block: Uint8Array, offset: number): void {
   h[6]! += g;
   h[7]! += k;
 }
+
+/** SHA-256 in plain TypeScript, so the Forge backend and the offline verifier run identical code. */
+export function sha256(data: Uint8Array): Uint8Array {
+  const h = new Uint32Array([
+    0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19
+  ]);
+  const whole = data.length - (data.length % 64);
+  for (let i = 0; i < whole; i += 64) compress(h, data, i);
+
+  const rest = data.length - whole;
+  const tail = new Uint8Array(rest < 56 ? 64 : 128);
+  tail.set(data.subarray(whole));
+  tail[rest] = 0x80;
+  const view = new DataView(tail.buffer);
+  view.setUint32(tail.length - 8, Math.floor(data.length / 0x20000000));
+  view.setUint32(tail.length - 4, (data.length << 3) >>> 0);
+  for (let i = 0; i < tail.length; i += 64) compress(h, tail, i);
+
+  const out = new Uint8Array(32);
+  const outView = new DataView(out.buffer);
+  for (let i = 0; i < 8; i++) outView.setUint32(i * 4, h[i]!);
+  return out;
+}
