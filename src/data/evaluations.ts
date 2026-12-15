@@ -167,3 +167,11 @@ export async function groupOutcomes(db: Db, projectKey: string): Promise<Outcome
     count: Number(row.n)
   }));
 }
+
+export interface FailingIssue {
+  issueKey: string;
+  controlCode: string;
+  result: Verdict;
+  isFixture: boolean;
+  reasons: Reason[];
+}
