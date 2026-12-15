@@ -205,3 +205,23 @@ describe('resolver', () => {
     log.mockRestore();
   });
 });
+
+describe('migrations', () => {
+  it('have unique ordered names and fit in one DDL minute', () => {
+    const names = MIGRATIONS.map(([name]) => name);
+    expect(names).toEqual([...new Set(names)].sort());
+    expect(names.at(-1)).toBe(SCHEMA_VERSION);
+    expect(names.length).toBeLessThan(24);
+  });
+
+  it('can run twice', async () => {
+    for (const [, ddl] of MIGRATIONS) await ctx.db.query(ddl);
+    await saveScope(ctx.db, PROJECT, {
+      controlCode: 'X',
+      isEnabled: true,
+      issueTypes: [],
+      policyPageAri: null,
+      policyReviewedAt: null
+    });
+  });
+});
