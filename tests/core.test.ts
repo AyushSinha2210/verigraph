@@ -134,3 +134,29 @@ describe('snapshot chain', () => {
     expect(findChainBreak(chain)).toEqual({ seq: 3, reason: 'prev_hash_mismatch' });
   });
 });
+
+describe('ledger anchors', () => {
+  it('round-trips both kinds of message', () => {
+    const head = { kind: 'head', seq: 7, snapshotHash: 'a'.repeat(64), at: 123 } as const;
+    const sample = {
+      kind: 'sample',
+      sampleId: 'ab12',
+      populationHash: 'b'.repeat(64),
+      seedCommitment: 'next'
+    } as const;
+    expect(parseAnchor(formatAnchor(head))).toEqual(head);
+    expect(parseAnchor(`VeriGraph Audit Ledger ${formatAnchor(sample)}`)).toEqual(sample);
+  });
+
+  it('ignores other text', () => {
+    expect(parseAnchor('vg1|head|x|short|1')).toBeNull();
+  });
+
+  it('compares history IDs beyond the safe integer range', () => {
+    expect(compareHistoryIds('9007199254740993', '9007199254740992')).toBe(1);
+  });
+});
+
+describe('sampling', () => {
+  const keys = Array.from({ length: 50 }, (_, i) => `PAY-${i + 1}`);
+});
