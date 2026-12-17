@@ -3,7 +3,7 @@
 ## Before you start
 
 - A Jira Cloud site where you are an organization admin. Teamwork Graph scopes require it.
-- Node.js 22.23.4 or later in version 22, 24.22.1 or later in version 24, or 26.12.1 or later. Forge CLI 16.1.0 refuses older versions. The tests need version 24 or later.
+- Node.js 22.23.4 or later in version 22, 24.22.1 or later in version 24, or 26.12.1 or later. Forge CLI 16.2.0 refuses older versions. The tests need version 24 or later.
 - An Atlassian API token for `forge login`.
 
 ## Deploy
@@ -64,4 +64,4 @@ The automated tests use a simulated Jira. Confirm these points once on a real si
 
 ## Before 5 January 2027
 
-Atlassian will require `app.rovo` metadata for apps with `rovo:mcp` or `rovo:skill`. Forge CLI 16.1.0 still rejects it, so the block is commented out at the top of `manifest.yml`. Upgrade `@forge/cli`, uncomment the block and run `npm run check:manifest`.
+Atlassian will require `app.rovo` metadata for apps with `rovo:mcp` or `rovo:skill`. Forge CLI 16.2.0 still rejects it, so the block is commented out at the top of `manifest.yml`. Upgrade `@forge/cli`, uncomment the block and run `npm run check:manifest`.
