@@ -4,9 +4,8 @@ import { parse } from 'yaml';
 import { LEDGER_FIELD_KEY } from '../src/jira/ledger';
 
 const source = readFileSync('manifest.yml', 'utf8');
-const { modules } = parse(source);
-/** The Rovo metadata is commented out until the Forge CLI accepts it, but it must be ready to use. */
-const rovo = parse(/^ {2}# rovo:\n(?: {2}# .*\n)+/m.exec(source)![0].replaceAll(/^ {2}# /gm, '')).rovo;
+const { modules, app } = parse(source);
+const { rovo } = app;
 
 describe('manifest', () => {
   it('points every function at an exported handler', () => {
