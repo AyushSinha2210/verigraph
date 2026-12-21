@@ -14,7 +14,9 @@ vi.mock('../src/handlers/runtime', () => ({
 vi.mock('../src/data/forgeDb', () => ({
   forgeDb: { query: (...args: [string, never[]]) => (state.ctx as TestContext).db.query(...args) }
 }));
-vi.mock('../src/jira/forgeJira', () => ({ jiraAsUser: {} }));
+vi.mock('../src/jira/forgeJira', () => ({
+  jiraAsUser: { request: (...args: [never, string]) => (state.ctx as TestContext).jira.request(...args) }
+}));
 vi.mock('../src/graph/forgeGraph', () => ({ graphAsUser: {} }));
 vi.mock('@forge/api', () => ({ privacy: { reportPersonalData: async () => [] } }));
 vi.mock('@forge/sql', () => ({ migrationRunner: {} }));
@@ -33,20 +35,23 @@ const { onDaily, onIssueEvent } = await import('../src/handlers/triggers');
 const { resolverHandler } = await import('../src/handlers/resolver');
 
 let ctx: TestContext;
-let allow: { browse: boolean; admin: boolean };
+let allow: { browse: boolean; admin: boolean; jiraAdmin: boolean };
 
 beforeEach(async () => {
   ctx = await createTestContext();
-  allow = { browse: true, admin: true };
+  allow = { browse: true, admin: true, jiraAdmin: false };
   state.ctx = ctx;
   state.ready = true;
   state.pushed.length = 0;
   const original = ctx.jira.request.bind(ctx.jira);
   ctx.jira.request = async <T>(method: never, path: string, body?: unknown): Promise<T> => {
     if (path.endsWith('/permissions/check')) {
+      // Jira refuses questions about another account unless an admin asks them.
+      expect(body).not.toHaveProperty('accountId');
       const { permissions, projects, issues } = (body as any).projectPermissions[0];
       const granted = permissions[0] === 'ADMINISTER_PROJECTS' ? allow.admin : allow.browse;
-      return { projectPermissions: granted ? [{ permission: permissions[0], projects, issues }] : [] } as T;
+      const globalPermissions = allow.jiraAdmin ? ['ADMINISTER'] : [];
+      return { globalPermissions, projectPermissions: granted ? [{ permission: permissions[0], projects, issues }] : [] } as T;
     }
     if (path === `/rest/api/3/project/${PROJECT}`) return { id: '10', key: PROJECT } as T;
     return original<T>(method, path, body);
@@ -176,6 +181,12 @@ describe('resolver', () => {
     allow.admin = false;
     expect(await call(name, {})).toEqual({ ok: false, error: 'Only project admins can do this.' });
     expect(state.pushed).toEqual([]);
+  });
+
+  it('lets a Jira admin manage a project they hold no role in', async () => {
+    allow.admin = false;
+    allow.jiraAdmin = true;
+    expect(await call('scan')).toMatchObject({ ok: true });
   });
 
   it('checks access to the issue shown in the panel', async () => {

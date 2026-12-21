@@ -85,7 +85,7 @@ Samples that were committed but never revealed stay listed.
 
 ## Security
 
-- The app reads Jira with its own access. Every UI call and every Rovo or MCP action first checks the person's own Jira permissions, using the account ID from Forge and never one from the request.
+- The app reads Jira with its own access. Every UI call and every Rovo or MCP action first asks Jira, as the person who is calling, whether they may see that project or issue.
 - Changing settings, seeding, anchoring, sampling and the tamper demo require project admin rights.
 - A fixture is recognized by the app's own registry. Setting the `verigraph.fixture` property on a real issue does nothing.
 - The app makes no requests outside Atlassian.

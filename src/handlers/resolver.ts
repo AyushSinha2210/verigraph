@@ -62,13 +62,12 @@ async function identify({ context }: ForgeRequest): Promise<Caller> {
 type Access = 'browse' | 'admin' | 'issue';
 
 async function authorise(caller: Caller, access: Access): Promise<void> {
-  const { jira } = caller.ctx;
   const granted =
     access === 'issue'
-      ? caller.issue !== null && (await canBrowseIssue(jira, caller.accountId, caller.issue.id))
+      ? caller.issue !== null && (await canBrowseIssue(jiraAsUser, caller.issue.id))
       : access === 'admin'
-        ? await canAdminister(jira, caller.accountId, caller.projectId)
-        : await canBrowseProject(jira, caller.accountId, caller.projectId);
+        ? await canAdminister(jiraAsUser, caller.projectId)
+        : await canBrowseProject(jiraAsUser, caller.projectId);
   if (!granted) {
     throw new ForbiddenError(
       access === 'admin' ? 'Only project admins can do this.' : 'You do not have access to this in Jira.'
@@ -83,8 +82,8 @@ async function requireSettings({ ctx, projectKey }: Caller): Promise<ProjectSett
 }
 
 async function loadState(caller: Caller): Promise<ProjectState> {
-  const { ctx, projectKey, projectId, accountId } = caller;
-  const isAdmin = await canAdminister(ctx.jira, accountId, projectId);
+  const { ctx, projectKey, projectId } = caller;
+  const isAdmin = await canAdminister(jiraAsUser, projectId);
   if (!(await isReady())) {
     await enqueue([{ type: 'migrate' }]);
     return {

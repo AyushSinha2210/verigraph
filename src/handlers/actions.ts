@@ -4,6 +4,7 @@ import { latestSnapshot } from '../data/snapshots';
 import { computeGate } from '../engine/gate';
 import type { Reason } from '../engine/types';
 import { assertIssueKey, assertProjectKey, projectOf } from '../jira/client';
+import { jiraAsUser } from '../jira/forgeJira';
 import { issueIdentity } from '../jira/issues';
 import { ForbiddenError, canBrowseIssue, canBrowseProject } from '../jira/permissions';
 import { fetchProject } from '../jira/project';
@@ -64,27 +65,29 @@ function firstValid(assert: (value: unknown) => string, ...candidates: unknown[]
 
 type Handler = (ctx: Ctx, key: string) => Promise<ActionResponse>;
 
-/** Inputs never decide access. The account comes from Forge and is checked against Jira every time. */
+/** Inputs never decide access. Jira is asked every time, as the person who is calling. */
 function action(scope: 'project' | 'issue', handle: Handler) {
   return async (payload: ActionPayload, context: ActionContext): Promise<ActionResponse> => {
     try {
       if (!(await isReady())) throw new UserError('VeriGraph is still setting up. Try again in a few minutes.');
       const ctx = await createContext(context.installContext);
-      const accountId = context.principal?.accountId ?? context.accountId;
+      if (!(context.principal?.accountId ?? context.accountId)) throw new ForbiddenError('No account');
       const screen = payload.context?.jira;
       if (scope === 'project') {
         const projectKey = firstValid(assertProjectKey, payload.projectKey, screen?.projectKey);
         if (!projectKey) throw new UserError('Give a Jira project key, for example PAY.');
         const project = await fetchProject(ctx.jira, projectKey);
-        if (!(await canBrowseProject(ctx.jira, accountId, project.id))) throw new ForbiddenError('No access');
+        if (!(await canBrowseProject(jiraAsUser, project.id))) throw new ForbiddenError('No access');
         return await handle(ctx, projectKey);
       }
       const issueKey = firstValid(assertIssueKey, payload.issueKey, screen?.issueKey);
       if (!issueKey) throw new UserError('Give a Jira issue key, for example PAY-12.');
       const issue = await issueIdentity(ctx.jira, issueKey);
-      if (!(await canBrowseIssue(ctx.jira, accountId, issue.id))) throw new ForbiddenError('No access');
+      if (!(await canBrowseIssue(jiraAsUser, issue.id))) throw new ForbiddenError('No access');
       return await handle(ctx, issue.issueKey);
     } catch (error) {
+      // Forge asks the person for consent when it receives this error.
+      if (error instanceof Error && error.name === 'NEEDS_AUTHENTICATION_ERR') throw error;
       if (error instanceof UserError) return { error: error.message };
       // Missing and forbidden look the same, so nobody can probe for hidden projects or issues.
       const status = error instanceof Error && 'status' in error ? error.status : null;
