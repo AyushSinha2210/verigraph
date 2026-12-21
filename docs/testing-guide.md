@@ -2,6 +2,15 @@
 
 This takes about three minutes and needs no teams, repositories or Confluence.
 
+## Install
+
+1. Open the installation link as a Jira admin and choose your site. Teamwork Graph access needs an organization admin.
+2. Use a test project. The demo adds 13 tickets, and you can remove them later.
+
+No other setup is needed. The database takes about a minute to prepare after installing.
+
+## Test
+
 1. Open a Jira project where you are an admin and choose **VeriGraph**.
 2. Press **Start with demo data**. Thirteen tickets appear: twelve with made-up people, and one real ticket assigned to you.
 3. Open **Approval graph**. Two people approve each other's changes, and one approver signs off 75% of another person's work.
@@ -9,7 +18,12 @@ This takes about three minutes and needs no teams, repositories or Confluence.
 5. Open **Evidence** and press **Verify**.
 6. Open **Sampling**, press **Commit population**, then **Reveal sample**.
 
-Optional: to see a blocked release, add the workflow validator as described in [setup.md](setup.md) and try to move your live ticket to Done.
+## See a blocked release (optional)
+
+1. In **Project settings > Workflows**, edit the workflow. Add a status named **Approved** before **Done**, if there is none.
+2. On the transition to **Done**, add the validator **VeriGraph independent approval**. Do not add it to the transition into Approved.
+3. Publish the workflow. In VeriGraph, open **Settings**, tick **Approved** and save.
+4. Approve your live ticket, then move it to **Done**. Jira refuses and names the reason.
 
 ## Expected results
 

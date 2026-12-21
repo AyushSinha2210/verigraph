@@ -1,5 +1,7 @@
 # Marketplace listing
 
+Do not submit the listing for the app that judges install. Atlassian disables installation links for apps submitted to the Marketplace. Register a second copy with `forge register`, deploy it and list that one.
+
 ## Name
 
 VeriGraph: Independent Approvals

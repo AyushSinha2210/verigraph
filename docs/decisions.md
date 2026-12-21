@@ -43,5 +43,5 @@ The build follows the *Architecture & Build Plan v2*. This page lists where it d
 ## Still open
 
 - Deploy to production and create the installation link.
-- Confirm whether a Marketplace listing disables installation links before submitting the listing.
-- Submit the listing, record the video and complete the Devpost form.
+- Record the video and complete the Devpost form.
+- Optional: submit a listing from a second registration of the app. Atlassian's documentation says that an app submitted to the Marketplace can no longer be shared through an installation link, so the app that judges install must stay unlisted.

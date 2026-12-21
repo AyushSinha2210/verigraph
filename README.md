@@ -4,6 +4,12 @@ VeriGraph proves that change approvals in Jira were *independent*, not just sign
 
 It is a Forge app for Jira Cloud, built for Codegeist 2026 (Apps for Specialized Industries).
 
+![Approval graph: two people approve each other's changes, and one person approves most of another's](docs/images/approval-graph.png)
+
+*Demo data. Red marks two people who approve each other's changes. Orange marks one approver who signs off most of another person's work.*
+
+**Judging or testing it?** Start with the [testing guide](docs/testing-guide.md). It takes about three minutes.
+
 ## What it finds
 
 | Check | Question | Evidence |
@@ -18,6 +24,10 @@ It also checks that required evidence is attached and that the policy was review
 
 Every result is PASS, FAIL, DRIFT or UNVERIFIED, with a reason. Missing evidence is never counted as a pass. Approvals made by apps or automation rules never pass either.
 
+When you approve your own work, the issue says so and the release is blocked:
+
+![Issue panel: not cleared for release, because the approver also did the work](docs/images/panel.png)
+
 ## Why an auditor can trust it
 
 - **Tamper-evident:** each result is a leaf in a Merkle tree, and each snapshot is linked to the one before it.
@@ -25,6 +35,8 @@ Every result is PASS, FAIL, DRIFT or UNVERIFIED, with a reason. Missing evidence
 - **Samples nobody can steer:** the list of changes is fixed and recorded first. Jira's next history entry then decides the seed.
 - **Checkable offline:** the audit pack contains `verify.html`, which repeats every calculation without a network connection.
 - **Erasable:** hashes contain pseudonyms. When someone closes their account, their identity is deleted and every proof still verifies.
+
+![Verification: the chain, results, Jira history and samples all match](docs/images/verify.png)
 
 ## Try it without an Atlassian site
 
