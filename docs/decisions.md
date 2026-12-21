@@ -14,7 +14,6 @@ The build follows the *Architecture & Build Plan v2*. This page lists where it d
 | Fixtures are recognized by an issue property | They are recognized by a table | Any editor can set a property, which would let a real change pass as demo data |
 | `schema_version` table | Forge's own migration table plus a marker in `app_meta` | The Forge migration runner already records each migration |
 | Snapshots keep a list of leaves | Each leaf keeps its range of snapshots | With 5,000 changes, full lists would add 40,000 rows a day |
-| `app.rovo` is set now | It is ready but commented out | Forge CLI 16.2.0 rejects it. It becomes mandatory on 5 January 2027 |
 
 ## Added beyond the plan
 

@@ -1,19 +1,17 @@
 app:
-  # Placeholder. Run `forge register` to replace it with your own app ID.
-  id: ari:cloud:ecosystem::app/00000000-0000-4000-8000-000000000000
+  id: ari:cloud:ecosystem::app/1db7cc04-8e4c-44b6-8a6a-b8f96fcf9c73
   runtime:
     name: nodejs24.x
     architecture: arm64
     memoryMB: 512
-  # Required from 5 January 2027, but @forge/cli 16.2.0 still rejects it. Uncomment after upgrading the CLI.
-  # rovo:
-  #   tag: vgraph
-  #   description: Checks that Jira change approvals were independent and gives auditors proof
-  #   keywords:
-  #     - audit
-  #     - compliance
-  #     - approvals
-  #     - sod
+  rovo:
+    tag: vgraph
+    description: Checks that Jira change approvals were independent and gives auditors proof
+    keywords:
+      - audit
+      - compliance
+      - approvals
+      - sod
 
 permissions:
   scopes:

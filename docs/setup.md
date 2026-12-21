@@ -16,7 +16,7 @@ npm run deploy
 npx forge install
 ```
 
-`forge register` replaces the placeholder `app.id` in `manifest.yml`. Commit that change. `forge install` asks for the product (Jira) and your site.
+`manifest.yml` holds the app ID of the original VeriGraph app. `forge register` replaces it with your own, and also reformats the file. `forge install` asks for the product (Jira) and your site.
 
 Open a project, choose **VeriGraph** in its navigation and press **Start with demo data**. The database takes about a minute to prepare after the first installation.
 
@@ -61,7 +61,3 @@ The automated tests use a simulated Jira. Confirm these points once on a real si
 | Approve a ticket, open its panel, move it to Done | The validator decides without saying that the issue changed | Writing the gate property updates the issue's timestamp. Compare with `issue.properties.updated('verigraph.gate')` instead |
 | Approve a ticket with an automation rule | Unverified: an app or automation rule made the approval | Check `author.accountType` in the issue's changelog |
 | Press **Connect Teamwork Graph** | A consent screen, then a count of lookups | The site may not have Teamwork Graph |
-
-## Before 5 January 2027
-
-Atlassian will require `app.rovo` metadata for apps with `rovo:mcp` or `rovo:skill`. Forge CLI 16.2.0 still rejects it, so the block is commented out at the top of `manifest.yml`. Upgrade `@forge/cli`, uncomment the block and run `npm run check:manifest`.
