@@ -9,10 +9,7 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "skipLibCheck": true,
-    "noEmit": true,
-    "jsx": "react-jsx",
-    "jsxImportSource": "preact",
-    "types": ["node", "vite/client"]
+    "types": ["node"]
   },
-  "include": ["src", "static/ui", "tests", "preview"]
+  "include": ["src"]
 }

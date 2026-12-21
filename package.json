@@ -8,7 +8,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc -p static/ui",
     "test": "vitest run",
     "build": "vite build -c static/ui/vite.config.ts && vite build -c static/ui/vite.verifier.config.ts",
     "check:manifest": "node scripts/check-manifest.cjs",
