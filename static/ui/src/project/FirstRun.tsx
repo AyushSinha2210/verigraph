@@ -13,7 +13,7 @@ export function FirstRun({ state, refresh }: { state: ProjectState; refresh: () 
 
   return (
     <main class="first-run">
-      <h1>Were your approvals independent?</h1>
+      <h2>Were your approvals independent?</h2>
       <p>
         VeriGraph reads who approved each change from Jira’s own history. It finds self-approvals, people who approve
         each other’s work, and approvals made by bots, then keeps proof an auditor can check.

@@ -65,10 +65,7 @@ export function App() {
   const version = state.job && !isRunning(state.job) ? state.job.at : 0;
   return (
     <main>
-      <header class="page-header">
-        <h1>VeriGraph</h1>
-        <p class="hint">Checks that change approvals in {state.projectKey} were independent.</p>
-      </header>
+      <p class="hint">Checks that change approvals in {state.projectKey} were independent.</p>
       {isRunning(state.job) && <Loading label={`${JOB_NAMES[state.job!.kind]}. You can keep working.`} />}
       {state.job?.state === 'failed' && <Notice tone="error">{state.job.message}</Notice>}
       <nav class="tabs" aria-label="VeriGraph sections">

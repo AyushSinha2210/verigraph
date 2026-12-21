@@ -278,16 +278,9 @@ main {
   border-radius: 2px;
 }
 
-.page-header,
-.first-run {
-  display: grid;
-  gap: 4px;
-}
-
 .first-run {
   gap: 16px;
   max-width: 64ch;
-  padding-top: 32px;
 }
 
 .tabs {
