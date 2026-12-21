@@ -58,3 +58,8 @@ These depend on how Jira behaves. They were tested on a Jira Cloud site on 21 De
 - Writing the gate property does not change the issue's update time, so a fresh check is not treated as outdated.
 - VeriGraph can write to the ledger field, and Jira records each entry in the issue's history.
 - An approval made in Jira was checked within seconds, without opening VeriGraph.
+- Teamwork Graph returned team membership, and the team check changed from Unverified to Fail.
+- The audit pack downloads inside Jira, and its own `verify.html` accepts it offline.
+- The VeriGraph Auditor agent answers in Rovo and keeps demo data apart from real findings.
+
+Still untested on a real site: the MCP tools from an outside client, pull requests from a connected repository, and a linked Confluence policy.
