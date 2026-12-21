@@ -44,4 +44,4 @@ Demo tickets run through the same engine as real ones. The live ticket proves it
 ## Still to add before submitting
 
 - Install link, video link and Marketplace review ticket
-- Whether and how AI tools were used, if the rules ask for it
+- The steps from [testing-guide.md](testing-guide.md) and the validator steps from [setup.md](setup.md)

@@ -31,11 +31,17 @@ The build follows the *Architecture & Build Plan v2*. This page lists where it d
 - Apps that store account IDs must report them every seven days.
 - Expression validators can read issue properties and can return their own message.
 
+## Confirmed in the official contest rules on 21 December 2026
+
+- Submissions close on 22 December 2026 at 12:00 Pacific Time, which is 23 December at 01:30 IST.
+- One submission can win at most one grand prize and one bonus prize.
+- Judges must be able to install the app from an installation link, and the instructions must cover every configuration step.
+- The video must be public on YouTube, shorter than five minutes, show the app working, and contain no third-party trademarks or music without permission.
+- The Marketplace bonus accepts a link to the review ticket. A finished listing is not needed.
+- The rules do not ask for access to the source code and do not mention AI tools. The entry must be the entrant's original work, and winners' role in creating it is verified.
+
 ## Still open
 
-These need an Atlassian account, a decision or the official contest rules:
-
-- Register the app, deploy it and go through the checks in [setup.md](setup.md).
-- Read the Devpost rules on prize limits, repository access and any disclosure requirements.
-- Confirm whether a Marketplace listing disables install links. Until then, register two apps: one for judges and one for the listing.
+- Deploy to production and create the installation link.
+- Confirm whether a Marketplace listing disables installation links before submitting the listing.
 - Submit the listing, record the video and complete the Devpost form.
