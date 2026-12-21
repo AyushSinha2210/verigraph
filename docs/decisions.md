@@ -10,6 +10,7 @@ The build follows the *Architecture & Build Plan v2*. This page lists where it d
 | Policy age comes from the policy page | An admin enters the last review date | The graph's curated queries return a page's owners and contributors, not the page. A review date is also what auditors ask for, since editing a page is not reviewing it |
 | Ledger anchors go to a custom field an admin sets up | A read-only field that ships with the app, with the issue summary as fallback | No setup step, and people cannot write to the field |
 | Approval means moving to Approved | If the workflow has no such status, moving to Done counts | New projects have no Approved status, and the live demo step must work on an empty site |
+| The checks appear in an issue panel | They appear in the issue's right column | Jira hides an issue panel until someone clicks the app's icon, so a first-time visitor would miss the result |
 | Teams are colored in the approval graph | Approvals inside one team are dashed | Color already shows rings and concentration. One dash pattern stays readable with any number of teams |
 | Fixtures are recognized by an issue property | They are recognized by a table | Any editor can set a property, which would let a real change pass as demo data |
 | `schema_version` table | Forge's own migration table plus a marker in `app_meta` | The Forge migration runner already records each migration |

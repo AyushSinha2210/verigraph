@@ -54,10 +54,12 @@ modules:
       resolver:
         function: resolver-fn
 
-  jira:issuePanel:
+  # Always visible in the issue's right column. An issue panel stays hidden until someone clicks its icon.
+  jira:issueContext:
     - key: verigraph-panel
       title: VeriGraph
-      icon: resource:ui;icon.svg
+      label: Approval independence
+      description: Shows whether an independent person approved this change, and why.
       resource: ui/panel
       resolver:
         function: resolver-fn

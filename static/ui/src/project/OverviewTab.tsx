@@ -38,7 +38,7 @@ function LiveStep({ issueKey, status }: { issueKey: string; status: string }) {
       <button type="button" class="link" onClick={() => void router.open(`/browse/${issueKey}`)}>
         {issueKey}
       </button>
-      , which is assigned to you, and move it to “{status}”. Then open its VeriGraph panel.
+      , which is assigned to you, and move it to “{status}”. Then open the VeriGraph panel on its right side.
     </Notice>
   );
 }

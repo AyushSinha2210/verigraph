@@ -47,7 +47,7 @@ export async function seedDemo(ctx: Ctx, projectKey: string, accountId: string):
             summary: LIVE_TICKET_SUMMARY,
             assignee: { accountId },
             description: toAdf(
-              `This ticket is real and assigned to you. Move it to "${approvedStatus}" yourself, then open the VeriGraph panel.`,
+              `This ticket is real and assigned to you. Move it to "${approvedStatus}" yourself, then open the VeriGraph panel on the right.`,
               'VeriGraph reads the approval from this ticket’s history and reports that you approved your own work.'
             )
           }

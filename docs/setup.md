@@ -50,14 +50,11 @@ claude mcp add --transport http verigraph https://mcp.atlassian.com/forge/<app-u
 
 Then ask: "Run gate-check for PAY-12."
 
-## Check these on your site
+## Confirmed on a real site
 
-The automated tests use a simulated Jira. Confirm these points once on a real site, because they depend on how Atlassian behaves:
+These depend on how Jira behaves. They were tested on a Jira Cloud site on 21 December 2026:
 
-| Check | Expected | If not |
-| --- | --- | --- |
-| Take a snapshot and open the ledger issue's history | One entry starting with `vg1` by the VeriGraph app | VeriGraph writes to the issue summary instead. Check that the history shows that entry |
-| Try to edit **VeriGraph ledger anchor** by hand | Jira does not allow it | Report it: the anchor would not be independent |
-| Approve a ticket, open its panel, move it to Done | The validator decides without saying that the issue changed | Writing the gate property updates the issue's timestamp. Compare with `issue.properties.updated('verigraph.gate')` instead |
-| Approve a ticket with an automation rule | Unverified: an app or automation rule made the approval | Check `author.accountType` in the issue's changelog |
-| Press **Connect Teamwork Graph** | A consent screen, then a count of lookups | The site may not have Teamwork Graph |
+- The validator blocks an issue that was never checked, one that changed after the check, and one that failed. It allows a current pass.
+- Writing the gate property does not change the issue's update time, so a fresh check is not treated as outdated.
+- VeriGraph can write to the ledger field, and Jira records each entry in the issue's history.
+- An approval made in Jira was checked within seconds, without opening VeriGraph.
