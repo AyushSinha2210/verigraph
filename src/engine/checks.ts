@@ -42,7 +42,7 @@ export function implementerOf(evidence: Evidence): Ps | null {
 function missingParty(evidence: Evidence): Outcome | null {
   if (evidence.approvalProblem) return outcome('UNVERIFIED', evidence.approvalProblem);
   if (!evidence.approval) {
-    return evidence.isDone ? outcome('FAIL', 'done_without_approval') : outcome('UNVERIFIED', 'approval_pending');
+    return outcome('UNVERIFIED', evidence.isDone ? 'done_without_approval' : 'approval_pending');
   }
   return implementerOf(evidence) ? null : outcome('UNVERIFIED', 'no_implementer');
 }
@@ -50,6 +50,8 @@ function missingParty(evidence: Evidence): Outcome | null {
 /** I1: the human who approved is neither the assignee nor a pull request author. */
 function distinctHumanActor({ evidence, facts }: CheckInput): Outcome {
   const missing = missingParty(evidence);
+  // Only this check fails for a missing approval. The others cannot tell, and one cause is one finding.
+  if (missing?.reason === 'done_without_approval') return { ...missing, verdict: 'FAIL' };
   if (missing) return missing;
   const { approverPs, source } = evidence.approval!;
   const people = { approver: approverPs, implementer: implementerOf(evidence)!, source };

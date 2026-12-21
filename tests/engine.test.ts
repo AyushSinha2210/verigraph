@@ -180,6 +180,14 @@ describe('I1 distinct human actor', () => {
     expect(run('I1', { evidence: makeEvidence({ approval: null }) }).reason).toBe('approval_pending');
   });
 
+  it('reports a missing approval as one failure, not one for every check', () => {
+    const evidence = makeEvidence({ approval: null, isDone: true });
+    expect(run('I1', { evidence }).verdict).toBe('FAIL');
+    for (const id of ['I2', 'I3', 'I4'] as const) {
+      expect(run(id, { evidence })).toMatchObject({ verdict: 'UNVERIFIED', reason: 'done_without_approval' });
+    }
+  });
+
   it('cannot judge work that nobody is assigned to', () => {
     const evidence = makeEvidence({ implementerPs: null, implementerAtApprovalPs: null });
     expect(run('I1', { evidence }).reason).toBe('no_implementer');
